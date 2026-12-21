@@ -56,8 +56,11 @@ import java.util.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -96,6 +99,16 @@ class ProfilesViewModel(
 
     private val _downloadProgress = MutableStateFlow<DownloadProgress?>(null)
     val downloadProgress: StateFlow<DownloadProgress?> = _downloadProgress.asStateFlow()
+
+    private val _isCreatingProfile = MutableStateFlow(false)
+    val isCreatingProfile: StateFlow<Boolean> = _isCreatingProfile.asStateFlow()
+
+    private val _addProfileSheetState = MutableStateFlow<AddProfileSheetState?>(null)
+    val addProfileSheetState: StateFlow<AddProfileSheetState?> = _addProfileSheetState.asStateFlow()
+    val addProfileSheetVisible: StateFlow<Boolean> =
+        _addProfileSheetState
+            .map { it != null }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     init {
         refreshProfiles()
@@ -148,6 +161,79 @@ class ProfilesViewModel(
         _activeProfile.value = active
     }
 
+    fun openAddProfileSheet(profileToEdit: Profile? = null, prefillUrl: String? = null) {
+        if (_isCreatingProfile.value || _addProfileSheetState.value?.isSubmitting == true) {
+            return
+        }
+
+        _addProfileSheetState.value =
+            when {
+                profileToEdit != null && profileToEdit.type == Profile.Type.Url ->
+                    AddProfileSheetState(
+                        selectedTypeIndex = 0,
+                        name = profileToEdit.name,
+                        url = profileToEdit.source,
+                        editingProfileUuid = profileToEdit.uuid,
+                        editingProfileSource = profileToEdit.source,
+                        editingProfileInterval = profileToEdit.interval,
+                    )
+
+                profileToEdit != null ->
+                    AddProfileSheetState(
+                        selectedTypeIndex = 1,
+                        name = profileToEdit.name,
+                        filePath = profileToEdit.source,
+                        fileName =
+                            if (profileToEdit.source.isNotEmpty()) {
+                                File(profileToEdit.source).name
+                            } else {
+                                ""
+                            },
+                        editingProfileUuid = profileToEdit.uuid,
+                        editingProfileSource = profileToEdit.source,
+                        editingProfileInterval = profileToEdit.interval,
+                    )
+
+                !prefillUrl.isNullOrBlank() ->
+                    AddProfileSheetState(selectedTypeIndex = 0, url = prefillUrl)
+
+                else -> AddProfileSheetState(selectedTypeIndex = 0)
+            }
+    }
+
+    fun updateAddProfileSheet(transform: (AddProfileSheetState) -> AddProfileSheetState) {
+        _addProfileSheetState.update { current -> current?.let(transform) }
+    }
+
+    fun selectAddProfileType(typeIndex: Int) {
+        _addProfileSheetState.update { current ->
+            if (current == null || current.editingProfileUuid != null) {
+                current
+            } else {
+                val clearedState =
+                    when (current.selectedTypeIndex) {
+                        0 -> current.copy(url = "")
+                        1 -> current.copy(filePath = "", fileName = "")
+                        else -> current
+                    }
+                clearedState.copy(selectedTypeIndex = typeIndex, error = "")
+            }
+        }
+    }
+
+    fun dismissAddProfileSheet() {
+        val state = _addProfileSheetState.value ?: return
+        if (_isCreatingProfile.value || state.isSubmitting) {
+            return
+        }
+        _addProfileSheetState.value = null
+        clearDownloadProgress()
+    }
+
+    fun closeAddProfileSheet() {
+        _addProfileSheetState.value = null
+    }
+
     fun createProfile(
         type: Profile.Type,
         name: String,
@@ -155,19 +241,22 @@ class ProfilesViewModel(
         interval: Long = 0L,
         fileUri: Uri? = null,
     ) {
+        _isCreatingProfile.value = true
+        _downloadProgress.value =
+            DownloadProgress(percent = 0, message = MLang.ProfilesVM.Progress.Preparing)
         launchWithLoading(
             failureLog = "Failed to create profile",
             failureMessage = { e -> MLang.ProfilesVM.Message.AddFailed.format(e.uiErrorMessage()) },
-            onFailure = { _downloadProgress.value = null },
+            onFailure = {
+                _downloadProgress.value = null
+                _isCreatingProfile.value = false
+            },
         ) {
             var createdUuid: UUID? = null
 
             try {
                 val uuid = profilesRepository.createProfile(type, name, source)
                 createdUuid = uuid
-
-                _downloadProgress.value =
-                    DownloadProgress(percent = 0, message = MLang.ProfilesVM.Progress.Preparing)
 
                 val observer = IFetchObserver { status ->
                     _downloadProgress.value = status.toDownloadProgress()
@@ -587,6 +676,7 @@ class ProfilesViewModel(
 
     fun clearDownloadProgress() {
         _downloadProgress.value = null
+        _isCreatingProfile.value = false
     }
 
     fun clearError() {
@@ -654,6 +744,20 @@ data class ProfilesUiState(
     val error: String? = null,
     val structuredError: StructuredError? = null,
     val message: String? = null,
+)
+
+@androidx.compose.runtime.Stable
+data class AddProfileSheetState(
+    val selectedTypeIndex: Int = 0,
+    val name: String = "",
+    val url: String = "",
+    val filePath: String = "",
+    val fileName: String = "",
+    val error: String = "",
+    val isSubmitting: Boolean = false,
+    val editingProfileUuid: UUID? = null,
+    val editingProfileSource: String = "",
+    val editingProfileInterval: Long = 0L,
 )
 
 data class DownloadProgress(

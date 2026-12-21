@@ -117,12 +117,14 @@ fun ProfilesPagerBody(
     val profiles by profilesViewModel.profiles.collectAsStateWithLifecycle()
     val activeProfile by profilesViewModel.activeProfile.collectAsStateWithLifecycle()
     val profilesUiState by profilesViewModel.uiState.collectAsStateWithLifecycle()
+    val addProfileSheetVisible by
+        profilesViewModel.addProfileSheetVisible.collectAsStateWithLifecycle()
     val isRunning by homeRuntimeController.isRunning.collectAsStateWithLifecycle()
 
     val profileOverrideOptionsProvider = koinInject<ProfileOverrideOptionsProvider>()
     val systemPreset by profileOverrideOptionsProvider.systemPreset.collectAsStateWithLifecycle()
     val userConfigs by profileOverrideOptionsProvider.userOptions.collectAsStateWithLifecycle()
-    val showAddBottomSheet = rememberSaveable { mutableStateOf(false) }
+
     var isDeleteDialogVisible by rememberSaveable { mutableStateOf(false) }
     var deleteDialogProfileId by rememberSaveable { mutableStateOf<String?>(null) }
     val showSettingsDialog = rememberSaveable { mutableStateOf(false) }
@@ -137,11 +139,9 @@ fun ProfilesPagerBody(
     }
     var pendingOpenTextEditorProfileId by rememberSaveable { mutableStateOf<String?>(null) }
 
-    var importUrlFromScheme by rememberSaveable { mutableStateOf<String?>(null) }
     val deepLinkBus: DeepLinkBus = org.koin.compose.koinInject()
     val pendingImportUrl by deepLinkBus.pendingImportUrl.collectAsStateWithLifecycle()
 
-    var scannedUrl by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val deleteDialogProfile =
         remember(deleteDialogProfileId, profiles) {
@@ -223,9 +223,8 @@ fun ProfilesPagerBody(
     }
     LaunchedEffect(pendingImportUrl) {
         if (pendingImportUrl != null) {
-            importUrlFromScheme = pendingImportUrl
             settingsProfileId = null
-            showAddBottomSheet.value = true
+            profilesViewModel.openAddProfileSheet(prefillUrl = pendingImportUrl)
             deepLinkBus.clearImportUrl()
         }
     }
@@ -265,7 +264,7 @@ fun ProfilesPagerBody(
     val updatableProfiles = remember(profiles) { profiles.filter { it.type == Profile.Type.Url } }
     val showUpdateAllAction = updatableProfiles.size > 1
     val showAddFab =
-        !showAddBottomSheet.value &&
+        !addProfileSheetVisible &&
             !showSettingsDialog.value &&
             !isDeleteDialogVisible &&
             moreActionsProfileId == null
@@ -349,7 +348,7 @@ fun ProfilesPagerBody(
 
     val openAddProfileSheet = {
         settingsProfileId = null
-        showAddBottomSheet.value = true
+        profilesViewModel.openAddProfileSheet(prefillUrl = readClipboardSubscriptionUrl(appContext))
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -509,14 +508,11 @@ fun ProfilesPagerBody(
             }
         }
         AddProfileSheet(
-            show = showAddBottomSheet,
-            profileToEdit = null,
-            importUrl = importUrlFromScheme ?: scannedUrl,
             onAddProfile = { name, source, type, interval, fileUri ->
                 profilesViewModel.createProfile(type, name, source, interval, fileUri)
             },
             onCreateBlankProfile = { name ->
-                showAddBottomSheet.value = false
+                profilesViewModel.closeAddProfileSheet()
                 profilesViewModel.createBlankProfile(
                     name = name,
                     initialContent = BLANK_PROFILE_TEMPLATE,
@@ -529,7 +525,7 @@ fun ProfilesPagerBody(
                 profilesViewModel.patchProfile(uuid, name, source, interval)
             },
             onDownloadComplete = {
-                showAddBottomSheet.value = false
+                profilesViewModel.closeAddProfileSheet()
                 profilesViewModel.clearDownloadProgress()
             },
             profilesViewModel = profilesViewModel,

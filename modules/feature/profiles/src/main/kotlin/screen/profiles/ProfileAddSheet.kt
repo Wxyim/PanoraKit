@@ -63,20 +63,15 @@ import com.github.nomadboxlab.monadbox.presentation.theme.AppTheme
 import com.github.nomadboxlab.monadbox.presentation.theme.LocalPageMetrics
 import com.github.nomadboxlab.monadbox.service.runtime.entity.Profile
 import dev.oom_wg.purejoy.mlang.MLang
-import java.io.File
 import java.util.*
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.extra.WindowSpinner
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun AddProfileSheet(
-    show: MutableState<Boolean>,
-    profileToEdit: Profile? = null,
-    importUrl: String? = null,
     onAddProfile:
         (
             name: String,
@@ -96,62 +91,31 @@ internal fun AddProfileSheet(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val keyboardController = LocalSoftwareKeyboardController.current
-    var selectedTypeIndex by rememberSaveable { mutableIntStateOf(0) }
-    var name by rememberSaveable { mutableStateOf("") }
-    var url by rememberSaveable { mutableStateOf("") }
-    var filePath by rememberSaveable { mutableStateOf("") }
-    var fileName by rememberSaveable { mutableStateOf("") }
-    var error by rememberSaveable { mutableStateOf("") }
-    var isDownloading by rememberSaveable { mutableStateOf(false) }
 
+    val sheetState by profilesViewModel.addProfileSheetState.collectAsStateWithLifecycle()
     val downloadProgress by profilesViewModel.downloadProgress.collectAsStateWithLifecycle()
+    val isCreatingProfile by profilesViewModel.isCreatingProfile.collectAsStateWithLifecycle()
     val uiState by profilesViewModel.uiState.collectAsStateWithLifecycle()
-    var hasShownCompleteAnimation by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(show.value) {
-        if (!show.value) {
+    val isVisible = sheetState != null
+    val selectedTypeIndex = sheetState?.selectedTypeIndex ?: 0
+    val name = sheetState?.name.orEmpty()
+    val url = sheetState?.url.orEmpty()
+    val filePath = sheetState?.filePath.orEmpty()
+    val fileName = sheetState?.fileName.orEmpty()
+    val error = sheetState?.error.orEmpty()
+    val editingProfileUuid = sheetState?.editingProfileUuid
+    val editingProfileSource = sheetState?.editingProfileSource.orEmpty()
+    val editingProfileInterval = sheetState?.editingProfileInterval ?: 0L
+    val isEditing = editingProfileUuid != null
+    val isSubmitting = sheetState?.isSubmitting == true
+    val isDownloading = isSubmitting || isCreatingProfile
+    var hasShownCompleteAnimation by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isVisible) {
+        if (!isVisible) {
             hasShownCompleteAnimation = false
-            isDownloading = false
         }
-    }
-
-    val readClipboardAndCheckUrl: () -> String? = {
-        try {
-            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clipData = clipboard.primaryClip
-            if (clipData != null && clipData.itemCount > 0) {
-                val item = clipData.getItemAt(0)
-                val clipText = item?.text?.toString()?.trim() ?: ""
-                if (clipText.isNotEmpty()) normalizeSubscriptionLink(clipText) else null
-            } else {
-                null
-            }
-        } catch (_: SecurityException) {
-            null
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    val clearAllState = {
-        name = ""
-        url = ""
-        filePath = ""
-        fileName = ""
-        error = ""
-        isDownloading = false
-        hasShownCompleteAnimation = false
-    }
-
-    val clearCurrentTypeState = {
-        when (selectedTypeIndex) {
-            0 -> url = ""
-            1 -> {
-                filePath = ""
-                fileName = ""
-            }
-        }
-        error = ""
     }
 
     var hasCameraPermission by rememberSaveable {
@@ -167,63 +131,32 @@ internal fun AddProfileSheet(
             hasCameraPermission = isGranted
             if (!isGranted) {
                 context.toast(MLang.ProfilesPage.QrScanner.NeedCamera, Toast.LENGTH_LONG)
-                selectedTypeIndex = 0
+                profilesViewModel.updateAddProfileSheet { it.copy(selectedTypeIndex = 0) }
             }
         }
 
-    LaunchedEffect(selectedTypeIndex) {
-        if (selectedTypeIndex == 2 && !hasCameraPermission) {
+    LaunchedEffect(selectedTypeIndex, isVisible) {
+        if (isVisible && selectedTypeIndex == 2 && !hasCameraPermission) {
             cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
         }
     }
 
-    DisposableEffect(show.value, profileToEdit, importUrl) {
-        if (show.value) {
-            clearAllState()
-            if (profileToEdit != null) {
-                name = profileToEdit.name
-                if (profileToEdit.type == Profile.Type.Url) {
-                    selectedTypeIndex = 0
-                    url = profileToEdit.source
-                } else {
-                    selectedTypeIndex = 1
-                    filePath = profileToEdit.source
-                    fileName =
-                        if (profileToEdit.source.isNotEmpty()) File(profileToEdit.source).name
-                        else ""
-                }
-            } else if (!importUrl.isNullOrBlank()) {
-                selectedTypeIndex = 0
-                url = importUrl
-            } else {
-                selectedTypeIndex = 0
-                try {
-                    val clipboardUrl = readClipboardAndCheckUrl()
-                    if (clipboardUrl != null) {
-                        url = clipboardUrl
-                    }
-                } catch (error: Exception) {
-                    Timber.w(error, "Failed to prefill subscription URL from clipboard")
-                }
-            }
-        }
-        onDispose {}
-    }
     LaunchedEffect(uiState.error) {
-        if (uiState.error != null) {
-            context.toast(uiState.error!!, Toast.LENGTH_LONG)
-            if (isDownloading) {
-                isDownloading = false
-                error = uiState.error ?: MLang.ProfilesPage.Misc.Error
+        val errorMessage = uiState.error ?: return@LaunchedEffect
+        context.toast(errorMessage, Toast.LENGTH_LONG)
+        if (isDownloading) {
+            profilesViewModel.updateAddProfileSheet {
+                it.copy(isSubmitting = false, error = errorMessage)
             }
-            profilesViewModel.clearError()
         }
+        profilesViewModel.clearError()
     }
 
     LaunchedEffect(downloadProgress?.isCompleted, isDownloading) {
         if (isDownloading && downloadProgress?.isCompleted == true && !hasShownCompleteAnimation) {
             hasShownCompleteAnimation = true
             kotlinx.coroutines.delay(520.milliseconds)
+            profilesViewModel.updateAddProfileSheet { it.copy(isSubmitting = false) }
             onDownloadComplete()
         }
     }
@@ -231,6 +164,7 @@ internal fun AddProfileSheet(
     LaunchedEffect(uiState.message) {
         if (uiState.message != null && isDownloading && !hasShownCompleteAnimation) {
             hasShownCompleteAnimation = true
+            profilesViewModel.updateAddProfileSheet { it.copy(isSubmitting = false) }
             onDownloadComplete()
         }
         if (uiState.message != null) {
@@ -255,17 +189,26 @@ internal fun AddProfileSheet(
                     !extension.equals("yaml", ignoreCase = true) &&
                         !extension.equals("yml", ignoreCase = true)
                 ) {
-                    error = MLang.ProfilesPage.Validation.YamlOnly
+                    profilesViewModel.updateAddProfileSheet {
+                        it.copy(error = MLang.ProfilesPage.Validation.YamlOnly)
+                    }
                     return@let
                 }
 
-                filePath = it.toString()
-                error = ""
-                fileName = actualFileName
-
+                val selectedUri = it.toString()
                 val fileNameWithoutExt = actualFileName.substringBeforeLast(".")
-                if (name.isBlank() || name == actualFileName) {
-                    name = fileNameWithoutExt.ifBlank { MLang.ProfilesPage.Input.NewProfile }
+                profilesViewModel.updateAddProfileSheet { state ->
+                    state.copy(
+                        filePath = selectedUri,
+                        error = "",
+                        fileName = actualFileName,
+                        name =
+                            if (state.name.isBlank() || state.name == actualFileName) {
+                                fileNameWithoutExt.ifBlank { MLang.ProfilesPage.Input.NewProfile }
+                            } else {
+                                state.name
+                            },
+                    )
                 }
             }
         }
@@ -277,8 +220,9 @@ internal fun AddProfileSheet(
                     try {
                         val result = readQrFromImage(context, it)
                         if (result != null) {
-                            url = result
-                            selectedTypeIndex = 0
+                            profilesViewModel.updateAddProfileSheet {
+                                it.copy(url = result, selectedTypeIndex = 0)
+                            }
                             context.toast(MLang.ProfilesPage.QrScanner.RecognizeSuccess)
                         } else {
                             context.toast(MLang.ProfilesPage.QrScanner.RecognizeFailed)
@@ -292,31 +236,26 @@ internal fun AddProfileSheet(
             }
         }
 
-    val showCameraPreview = rememberSaveable { mutableStateOf(false) }
+    val showCameraPreview =
+        isVisible && selectedTypeIndex == 2 && !isDownloading && hasCameraPermission
 
-    LaunchedEffect(selectedTypeIndex, show.value, isDownloading, hasCameraPermission) {
-        showCameraPreview.value =
-            show.value && selectedTypeIndex == 2 && !isDownloading && hasCameraPermission
-    }
-
-    val dismissSheet = {
-        if (!isDownloading) {
-            showCameraPreview.value = false
-            show.value = false
-            profilesViewModel.clearDownloadProgress()
-        }
-    }
+    val dismissSheet = { profilesViewModel.dismissAddProfileSheet() }
 
     fun submitProfile() {
-        if (selectedTypeIndex == 2 || isDownloading) {
+        val state = profilesViewModel.addProfileSheetState.value ?: return
+        if (state.selectedTypeIndex == 2 || state.isSubmitting || isCreatingProfile) {
             return
         }
-        if (selectedTypeIndex == 0 && url.isBlank()) {
-            error = MLang.ProfilesPage.Validation.EnterUrl
+        if (state.selectedTypeIndex == 0 && state.url.isBlank()) {
+            profilesViewModel.updateAddProfileSheet {
+                it.copy(error = MLang.ProfilesPage.Validation.EnterUrl)
+            }
             return
         }
-        if (selectedTypeIndex == 1 && filePath.isBlank()) {
-            error = MLang.ProfilesPage.Validation.SelectFile
+        if (state.selectedTypeIndex == 1 && state.filePath.isBlank()) {
+            profilesViewModel.updateAddProfileSheet {
+                it.copy(error = MLang.ProfilesPage.Validation.SelectFile)
+            }
             return
         }
 
@@ -325,34 +264,41 @@ internal fun AddProfileSheet(
         // normalization applies when editing an existing URL profile, so a
         // stored clash:// link or quoted URL is not persisted verbatim.
         val normalizedUrl =
-            if (selectedTypeIndex == 0) {
-                normalizeSubscriptionLink(url)
+            if (state.selectedTypeIndex == 0) {
+                normalizeSubscriptionLink(state.url)
             } else {
                 null
             }
-        if (selectedTypeIndex == 0 && normalizedUrl == null) {
-            error = MLang.ProfilesPage.Validation.EnterUrl
+        if (state.selectedTypeIndex == 0 && normalizedUrl == null) {
+            profilesViewModel.updateAddProfileSheet {
+                it.copy(error = MLang.ProfilesPage.Validation.EnterUrl)
+            }
             return
         }
 
         keyboardController?.hide()
         profilesViewModel.clearError()
 
-        if (selectedTypeIndex == 3) {
-            onCreateBlankProfile(name.ifBlank { MLang.ProfilesPage.Input.NewProfile })
+        if (state.selectedTypeIndex == 3) {
+            onCreateBlankProfile(state.name.ifBlank { MLang.ProfilesPage.Input.NewProfile })
             return
         }
 
         hasShownCompleteAnimation = false
-        isDownloading = true
+        profilesViewModel.updateAddProfileSheet { it.copy(isSubmitting = true) }
 
-        if (selectedTypeIndex == 0) {
+        if (state.selectedTypeIndex == 0) {
             val urlToUse = checkNotNull(normalizedUrl)
-            if (profileToEdit != null) {
-                onUpdateProfile(profileToEdit.uuid, name, urlToUse, profileToEdit.interval)
+            if (state.editingProfileUuid != null) {
+                onUpdateProfile(
+                    state.editingProfileUuid,
+                    state.name,
+                    urlToUse,
+                    state.editingProfileInterval,
+                )
             } else {
                 onAddProfile(
-                    name.ifBlank { MLang.ProfilesPage.Input.NewProfile },
+                    state.name.ifBlank { MLang.ProfilesPage.Input.NewProfile },
                     urlToUse,
                     Profile.Type.Url,
                     0L,
@@ -360,29 +306,29 @@ internal fun AddProfileSheet(
                 )
             }
         } else {
-            if (profileToEdit != null) {
+            if (state.editingProfileUuid != null) {
                 onUpdateProfile(
-                    profileToEdit.uuid,
-                    name,
-                    profileToEdit.source,
-                    profileToEdit.interval,
+                    state.editingProfileUuid,
+                    state.name,
+                    state.editingProfileSource,
+                    state.editingProfileInterval,
                 )
             } else {
                 onAddProfile(
-                    name.ifBlank { MLang.ProfilesPage.Input.NewProfile },
-                    filePath,
+                    state.name.ifBlank { MLang.ProfilesPage.Input.NewProfile },
+                    state.filePath,
                     Profile.Type.File,
                     0L,
-                    filePath.toUri(),
+                    state.filePath.toUri(),
                 )
             }
         }
     }
 
     AppActionBottomSheet(
-        show = show.value,
+        show = isVisible,
         title =
-            if (profileToEdit != null) MLang.ProfilesPage.Sheet.EditTitle
+            if (isEditing) MLang.ProfilesPage.Sheet.EditTitle
             else MLang.ProfilesPage.Sheet.AddTitle,
         startAction = {
             if (!isDownloading) {
@@ -510,9 +456,7 @@ internal fun AddProfileSheet(
                         verticalArrangement = Arrangement.spacedBy(spacing.lg),
                     ) {
                         top.yukonga.miuix.kmp.basic.Card {
-                            Box(
-                                modifier = Modifier.alpha(if (profileToEdit != null) 0.5f else 1f)
-                            ) {
+                            Box(modifier = Modifier.alpha(if (isEditing) 0.5f else 1f)) {
                                 WindowSpinner(
                                     title = MLang.ProfilesPage.Type.Title,
                                     items =
@@ -528,14 +472,13 @@ internal fun AddProfileSheet(
                                         ),
                                     selectedIndex = selectedTypeIndex,
                                     onSelectedIndexChange = {
-                                        if (profileToEdit == null) {
-                                            selectedTypeIndex = it
-                                            clearCurrentTypeState()
+                                        if (!isEditing) {
+                                            profilesViewModel.selectAddProfileType(it)
                                         }
                                     },
                                 )
 
-                                if (profileToEdit != null) {
+                                if (isEditing) {
                                     Box(
                                         modifier =
                                             Modifier.matchParentSize()
@@ -574,13 +517,17 @@ internal fun AddProfileSheet(
                                                     ),
                                             contentAlignment = Alignment.Center,
                                         ) {
-                                            if (showCameraPreview.value) {
+                                            if (showCameraPreview) {
                                                 key("qr_scanner_stable") {
                                                     StableQrScanner(
                                                         onScanned = { scannedUrl ->
-                                                            showCameraPreview.value = false
-                                                            url = scannedUrl
-                                                            selectedTypeIndex = 0
+                                                            profilesViewModel
+                                                                .updateAddProfileSheet {
+                                                                    it.copy(
+                                                                        url = scannedUrl,
+                                                                        selectedTypeIndex = 0,
+                                                                    )
+                                                                }
                                                             context.toast(
                                                                 MLang.ProfilesPage.QrScanner
                                                                     .ScanSuccess
@@ -619,9 +566,10 @@ internal fun AddProfileSheet(
                                     3 -> {
                                         TextField(
                                             value = name,
-                                            onValueChange = {
-                                                name = it
-                                                error = ""
+                                            onValueChange = { newName ->
+                                                profilesViewModel.updateAddProfileSheet {
+                                                    it.copy(name = newName, error = "")
+                                                }
                                             },
                                             label = MLang.ProfilesPage.Input.ProfileName,
                                             modifier =
@@ -639,9 +587,10 @@ internal fun AddProfileSheet(
                                     else -> {
                                         TextField(
                                             value = name,
-                                            onValueChange = {
-                                                name = it
-                                                error = ""
+                                            onValueChange = { newName ->
+                                                profilesViewModel.updateAddProfileSheet {
+                                                    it.copy(name = newName, error = "")
+                                                }
                                             },
                                             label = MLang.ProfilesPage.Input.ProfileName,
                                             modifier =
@@ -651,21 +600,22 @@ internal fun AddProfileSheet(
                                         if (typeIndex == 0) {
                                             TextField(
                                                 value = url,
-                                                onValueChange = {
-                                                    url = it
-                                                    error = ""
+                                                onValueChange = { newUrl ->
+                                                    profilesViewModel.updateAddProfileSheet {
+                                                        it.copy(url = newUrl, error = "")
+                                                    }
                                                 },
                                                 label = MLang.ProfilesPage.Input.SubscriptionUrl,
                                                 maxLines = 2,
-                                                readOnly = profileToEdit != null,
-                                                enabled = profileToEdit == null,
+                                                readOnly = isEditing,
+                                                enabled = !isEditing,
                                                 modifier =
                                                     Modifier.fillMaxWidth()
                                                         .miuixTextFieldDrawGuard(),
                                             )
                                         } else {
                                             TextField(
-                                                value = fileName.ifEmpty { "" },
+                                                value = fileName,
                                                 onValueChange = {},
                                                 label = MLang.ProfilesPage.Input.SelectFile,
                                                 readOnly = true,
@@ -696,6 +646,23 @@ internal fun AddProfileSheet(
                 }
             }
         }
+    }
+}
+
+internal fun readClipboardSubscriptionUrl(context: Context): String? {
+    return try {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val clipData = clipboard?.primaryClip
+        if (clipData != null && clipData.itemCount > 0) {
+            val clipText = clipData.getItemAt(0)?.text?.toString()?.trim().orEmpty()
+            if (clipText.isNotEmpty()) normalizeSubscriptionLink(clipText) else null
+        } else {
+            null
+        }
+    } catch (_: SecurityException) {
+        null
+    } catch (_: Exception) {
+        null
     }
 }
 
