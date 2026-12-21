@@ -30,10 +30,10 @@ on:
   workflow_dispatch:
     inputs:
       emulator_api_level:
-        description: 'Emulator API level used for profile collection'
+        description: 'Emulator API/platform version used for profile collection (API 37 uses minor version, e.g. 37.0)'
         required: false
         type: string
-        default: '37'
+        default: '37.0'
       commit_profile:
         description: 'Commit the regenerated profile back to this branch'
         required: false
@@ -50,7 +50,9 @@ concurrency:
 env:
   PROFILE_ABI: x86_64
   # Fallbacks for an API dispatch that omits an input; the UI form always sends its defaults.
-  EMULATOR_API_LEVEL: ${{ inputs.emulator_api_level || '37' }}
+  # API 36+ publishes minor-versioned platform/system-image packages (`android-37.0`, not
+  # `android-37`); android-emulator-runner builds `platforms;android-${api-level}` verbatim.
+  EMULATOR_API_LEVEL: ${{ inputs.emulator_api_level || '37.0' }}
   COMMIT_PROFILE: ${{ inputs.commit_profile || false }}
 
 jobs:
