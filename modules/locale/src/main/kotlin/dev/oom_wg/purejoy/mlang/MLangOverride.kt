@@ -1040,13 +1040,6 @@ object MLangOverride {
         fun `AddItem`(vararg args: Any): String =
             LocaleBootstrap.getString(R.string.override_editor_add_item, *args)
 
-        val `DeleteLastItem`: String
-            get() = LocaleBootstrap.getString(R.string.override_editor_delete_last_item)
-
-        @Composable
-        fun `DeleteLastItem`(vararg args: Any): String =
-            LocaleBootstrap.getString(R.string.override_editor_delete_last_item, *args)
-
         val `KeyName`: String
             get() = LocaleBootstrap.getString(R.string.override_editor_key_name)
 

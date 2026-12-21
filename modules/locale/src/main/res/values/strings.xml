@@ -525,7 +525,6 @@
     <string name="override_editor_content_empty">Content cannot be empty</string>
     <string name="override_editor_confirm">Confirm</string>
     <string name="override_editor_add_item">Add Item</string>
-    <string name="override_editor_delete_last_item">Delete Last Item</string>
     <string name="override_editor_key_name">Key Name</string>
     <string name="override_editor_list">List</string>
     <string name="override_editor_edit_item">Edit Item</string>

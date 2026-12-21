@@ -537,9 +537,6 @@ object `MLang` {
             val `AddItem`
                 get() = MLangOverride.`Editor`.`AddItem`
 
-            val `DeleteLastItem`
-                get() = MLangOverride.`Editor`.`DeleteLastItem`
-
             val `KeyName`
                 get() = MLangOverride.`Editor`.`KeyName`
 

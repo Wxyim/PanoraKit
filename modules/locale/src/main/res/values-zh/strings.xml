@@ -525,7 +525,6 @@
     <string name="override_editor_content_empty">内容不能为空</string>
     <string name="override_editor_confirm">确定</string>
     <string name="override_editor_add_item">新增一项</string>
-    <string name="override_editor_delete_last_item">删除最后一项</string>
     <string name="override_editor_key_name">键名</string>
     <string name="override_editor_list">列表</string>
     <string name="override_editor_edit_item">编辑条目</string>

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.github.nomadboxlab.monadbox.presentation.icon.MonadIcons
@@ -40,6 +41,8 @@ enum class StringMapValidationMode {
     DnsPolicy,
     Hosts,
 }
+
+private data class StringMapDraftEntry(val id: Long, val key: String, val value: String)
 
 fun resolveStringMapValidationMode(title: String): StringMapValidationMode {
     return when (title) {
@@ -80,14 +83,17 @@ fun StringMapEditorDialog(
     validationMode: StringMapValidationMode = StringMapValidationMode.None,
     onValueChange: (Map<String, String>?) -> Unit,
 ) {
-    val entries = remember { mutableStateListOf<Pair<String, String>>() }
+    val entries = remember { mutableStateListOf<StringMapDraftEntry>() }
+    var nextEntryId by remember { mutableLongStateOf(0L) }
     var validationError by remember(title, value, validationMode) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(value) {
         entries.clear()
-        value?.forEach { (key, mapValue) -> entries.add(key to mapValue) }
+        value?.forEach { (key, mapValue) ->
+            entries.add(StringMapDraftEntry(id = nextEntryId++, key = key, value = mapValue))
+        }
         if (entries.isEmpty()) {
-            entries.add("" to "")
+            entries.add(StringMapDraftEntry(id = nextEntryId++, key = "", value = ""))
         }
         validationError = null
     }
@@ -95,28 +101,54 @@ fun StringMapEditorDialog(
     AppDialog(show = show.value, title = title, onDismissRequest = { show.value = false }) {
         Column(modifier = Modifier.padding(20.dp)) {
             LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
-                itemsIndexed(entries) { index, entry ->
+                itemsIndexed(entries, key = { _, entry -> entry.id }) { _, entry ->
+                    val entryId = entry.id
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         MiuixEditTextField(
-                            value = entry.first,
+                            value = entry.key,
                             onValueChange = { updatedKey ->
-                                entries[index] = updatedKey to entry.second
+                                val currentIndex = entries.indexOfFirst { it.id == entryId }
+                                if (currentIndex >= 0) {
+                                    entries[currentIndex] =
+                                        entries[currentIndex].copy(key = updatedKey)
+                                }
                                 validationError = null
                             },
                             label = keyPlaceholder,
                             modifier = Modifier.weight(1f).miuixTextFieldDrawGuard(),
                         )
                         MiuixEditTextField(
-                            value = entry.second,
+                            value = entry.value,
                             onValueChange = { updatedValue ->
-                                entries[index] = entry.first to updatedValue
+                                val currentIndex = entries.indexOfFirst { it.id == entryId }
+                                if (currentIndex >= 0) {
+                                    entries[currentIndex] =
+                                        entries[currentIndex].copy(value = updatedValue)
+                                }
                                 validationError = null
                             },
                             label = valuePlaceholder,
                             modifier = Modifier.weight(1f).miuixTextFieldDrawGuard(),
+                        )
+                        OverrideCardActionIconButton(
+                            imageVector = MonadIcons.Delete,
+                            contentDescription = MLang.Override.Card.DeleteButton,
+                            onClick = {
+                                val currentIndex = entries.indexOfFirst { it.id == entryId }
+                                if (currentIndex >= 0) {
+                                    if (entries.size > 1) {
+                                        entries.removeAt(currentIndex)
+                                    } else {
+                                        entries[currentIndex] =
+                                            entries[currentIndex].copy(key = "", value = "")
+                                    }
+                                }
+                                validationError = null
+                            },
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -127,21 +159,7 @@ fun StringMapEditorDialog(
                 imageVector = MonadIcons.`Badge-plus`,
                 tone = SemanticTone.Brand,
                 onClick = {
-                    entries.add("" to "")
-                    validationError = null
-                },
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            AppCommandButton(
-                title = MLang.Override.Editor.DeleteLastItem,
-                imageVector = MonadIcons.Delete,
-                tone = SemanticTone.Danger,
-                onClick = {
-                    if (entries.size > 1) {
-                        entries.removeAt(entries.lastIndex)
-                    } else {
-                        entries[0] = "" to ""
-                    }
+                    entries.add(StringMapDraftEntry(id = nextEntryId++, key = "", value = ""))
                     validationError = null
                 },
             )
@@ -158,7 +176,7 @@ fun StringMapEditorDialog(
                 onCancel = { show.value = false },
                 onConfirm = {
                     val normalizedEntries =
-                        entries.map { (rawKey, rawValue) -> rawKey.trim() to rawValue.trim() }
+                        entries.map { entry -> entry.key.trim() to entry.value.trim() }
                     val message =
                         validateStringMapEntries(
                             entries = normalizedEntries,
