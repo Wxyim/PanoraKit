@@ -68,7 +68,7 @@ import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.extra.SuperSwitch
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -339,10 +339,7 @@ fun AppSettingsScreenBody(navigator: DestinationsNavigator) {
                 renderInRootScaffold = true,
                 content = {
                     TextField(
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .padding(bottom = 16.dp)
-                                .miuixTextFieldDrawGuard(),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                         value = pageScaleDialogText,
                         maxLines = 1,
                         trailingIcon = {
@@ -395,10 +392,7 @@ fun AppSettingsScreenBody(navigator: DestinationsNavigator) {
                 renderInRootScaffold = true,
                 content = {
                     TextField(
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .padding(bottom = 16.dp)
-                                .miuixTextFieldDrawGuard(),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                         value = cleanupThresholdText,
                         maxLines = 1,
                         trailingIcon = {
@@ -436,10 +430,7 @@ fun AppSettingsScreenBody(navigator: DestinationsNavigator) {
                 renderInRootScaffold = true,
                 content = {
                     TextField(
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .padding(bottom = 16.dp)
-                                .miuixTextFieldDrawGuard(),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                         value = cleanupIntervalText,
                         maxLines = 1,
                         trailingIcon = {
@@ -664,13 +655,13 @@ private fun BehaviorSettingsSection(
 ) {
     SmallTitle(MLang.AppSettings.Section.Behavior)
     Card {
-        SuperSwitch(
+        SwitchPreference(
             title = MLang.AppSettings.Behavior.AutoStartTitle,
             summary = MLang.AppSettings.Behavior.AutoStartSummary,
             checked = automaticRestart,
             onCheckedChange = onAutomaticRestartChange,
         )
-        SuperSwitch(
+        SwitchPreference(
             title = MLang.AppSettings.Behavior.AutoUpdateOnStartTitle,
             summary = MLang.AppSettings.Behavior.AutoUpdateOnStartSummary,
             checked = autoUpdateCurrentProfileOnStart,
@@ -732,19 +723,19 @@ private fun InterfaceSettingsSection(
             themeSeedColorArgb = themeSeedColorArgb,
             onThemeSeedColorChange = onThemeSeedColorChange,
         )
-        SuperSwitch(
+        SwitchPreference(
             title = MLang.AppSettings.Interface.AutoHideNavbarTitle,
             summary = MLang.AppSettings.Interface.AutoHideNavbarSummary,
             checked = bottomBarAutoHide,
             onCheckedChange = onBottomBarAutoHideChange,
         )
-        SuperSwitch(
+        SwitchPreference(
             title = MLang.AppSettings.Interface.TopBarBlurTitle,
             summary = MLang.AppSettings.Interface.TopBarBlurSummary,
             checked = topBarBlurEnabled,
             onCheckedChange = onTopBarBlurEnabledChange,
         )
-        SuperSwitch(
+        SwitchPreference(
             title = MLang.AppSettings.Interface.BottomBarLiquidGlassTitle,
             summary = MLang.AppSettings.Interface.BottomBarLiquidGlassSummary,
             checked = bottomBarLiquidGlassEnabled,
@@ -757,13 +748,13 @@ private fun InterfaceSettingsSection(
             tone = SemanticTone.Info,
             onClick = onOpenPageScaleDialog,
         )
-        SuperSwitch(
+        SwitchPreference(
             title = MLang.AppSettings.Interface.HideIconTitle,
             summary = MLang.AppSettings.Interface.HideIconSummary,
             checked = hideAppIcon,
             onCheckedChange = onHideAppIconChange,
         )
-        SuperSwitch(
+        SwitchPreference(
             title = MLang.AppSettings.Interface.HideFromRecentsTitle,
             summary = MLang.AppSettings.Interface.HideFromRecentsSummary,
             checked = excludeFromRecents,
@@ -783,19 +774,19 @@ private fun ServiceSettingsSection(
 ) {
     SmallTitle(MLang.AppSettings.Section.Service)
     Card {
-        SuperSwitch(
+        SwitchPreference(
             title = MLang.AppSettings.ServiceSection.TrafficNotificationTitle,
             summary = MLang.AppSettings.ServiceSection.TrafficNotificationSummary,
             checked = showTrafficNotification,
             onCheckedChange = onShowTrafficNotificationChange,
         )
-        SuperSwitch(
+        SwitchPreference(
             title = MLang.AppSettings.ServiceSection.SingleNodeTestTitle,
             summary = MLang.AppSettings.ServiceSection.SingleNodeTestSummary,
             checked = singleNodeTest,
             onCheckedChange = onSingleNodeTestChange,
         )
-        SuperSwitch(
+        SwitchPreference(
             title = MLang.AppSettings.ServiceSection.AutoStartLogRecordingTitle,
             summary = MLang.AppSettings.ServiceSection.AutoStartLogRecordingSummary,
             checked = autoStartLogRecording,
@@ -847,7 +838,7 @@ private fun CleanupSettingsSection(
 ) {
     SmallTitle(MLang.AppSettings.Section.Cleanup)
     Card {
-        SuperSwitch(
+        SwitchPreference(
             title = MLang.AppSettings.Cleanup.AutoEnabledTitle,
             summary = MLang.AppSettings.Cleanup.AutoEnabledSummary,
             checked = cleanupAutoEnabled,

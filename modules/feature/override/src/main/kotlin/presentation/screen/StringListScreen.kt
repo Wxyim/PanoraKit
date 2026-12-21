@@ -414,7 +414,7 @@ private fun StringListEntryDialog(
                 value = draftValue,
                 onValueChange = { draftValue = it },
                 label = placeholder,
-                modifier = Modifier.fillMaxWidth().miuixTextFieldDrawGuard(),
+                modifier = Modifier.fillMaxWidth(),
             )
             DialogButtonRow(
                 onCancel = onDismiss,

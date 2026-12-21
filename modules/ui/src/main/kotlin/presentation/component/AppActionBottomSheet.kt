@@ -36,8 +36,8 @@ import com.github.nomadboxlab.monadbox.presentation.theme.LocalWindowAdaptiveInf
 import dev.oom_wg.purejoy.mlang.MLang
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.extra.BottomSheetDefaults
-import top.yukonga.miuix.kmp.extra.SuperBottomSheet
+import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
+import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 object AppBottomSheetDefaults {
@@ -156,7 +156,7 @@ fun AppActionBottomSheet(
             sheetMaxWidth
         }
 
-    SuperBottomSheet(
+    OverlayBottomSheet(
         show = show,
         modifier = modifier,
         title = title,

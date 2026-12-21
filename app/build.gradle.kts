@@ -496,6 +496,7 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
 
     implementation(libs.miuix)
+    implementation(libs.miuix.preference)
     implementation(libs.miuix.icons)
     implementation(libs.haze)
     implementation(libs.liquid)

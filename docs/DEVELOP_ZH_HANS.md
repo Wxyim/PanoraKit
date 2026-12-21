@@ -13,11 +13,14 @@ CI 平台：Ubuntu（GitHub Actions）。
 必需工具链：
 
 - JDK 21
-- Android SDK（compile/target 36）
-- Android NDK 27.3.13750724
+- Android SDK（compile/target 37）
+- Android NDK 28.2.13676358
+- Android SDK CMake 4.4.5
+- Android Command-line Tools 24.0
 - PATH 中可用 Kotlin 命令（用于 `scripts/native-build.main.kts`）
 
-版本权威来源：[gradle.properties](../gradle.properties)
+版本配置来源：[gradle.properties](../gradle.properties)（SDK/NDK）、
+[scripts/native-build.main.kts](../scripts/native-build.main.kts)（CMake）
 
 > **AGP 9 内置 Kotlin。** 本项目依赖 AGP 9 的内置 Kotlin 支持：
 > Android library/application 模块在 `plugins {}` 中**不再声明**

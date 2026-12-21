@@ -38,7 +38,7 @@ import com.github.nomadboxlab.monadbox.presentation.theme.AppTheme
 import dev.oom_wg.purejoy.mlang.MLang
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.extra.SuperSwitch
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private object PresetTemplateSheetMetrics {
@@ -227,7 +227,7 @@ private fun <T> LazyListScope.presetSwitchCard(
             Card(applyHorizontalPadding = false) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     items.forEach { item ->
-                        SuperSwitch(
+                        SwitchPreference(
                             title = itemTitle(item),
                             summary = itemSummary?.invoke(item),
                             checked = isChecked(item),

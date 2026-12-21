@@ -119,7 +119,7 @@ fun StringMapEditorDialog(
                                 validationError = null
                             },
                             label = keyPlaceholder,
-                            modifier = Modifier.weight(1f).miuixTextFieldDrawGuard(),
+                            modifier = Modifier.weight(1f),
                         )
                         MiuixEditTextField(
                             value = entry.value,
@@ -132,7 +132,7 @@ fun StringMapEditorDialog(
                                 validationError = null
                             },
                             label = valuePlaceholder,
-                            modifier = Modifier.weight(1f).miuixTextFieldDrawGuard(),
+                            modifier = Modifier.weight(1f),
                         )
                         OverrideCardActionIconButton(
                             imageVector = MonadIcons.Delete,

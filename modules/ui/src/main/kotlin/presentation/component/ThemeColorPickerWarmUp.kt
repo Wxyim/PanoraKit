@@ -192,7 +192,7 @@ private fun ThemeColorPickerContentWarmUp() {
                     onValueChange = {},
                     label = MLang.AppSettings.Interface.ColorThemeCodeLabel,
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).miuixTextFieldDrawGuard(),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
             }
         }
@@ -239,7 +239,7 @@ private fun ThemeColorPickerSheetShowWarmUp() {
                     onValueChange = {},
                     label = MLang.AppSettings.Interface.ColorThemeCodeLabel,
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).miuixTextFieldDrawGuard(),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
             }
         }

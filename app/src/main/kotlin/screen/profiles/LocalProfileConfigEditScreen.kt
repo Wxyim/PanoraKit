@@ -111,7 +111,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.extra.SuperSwitch
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -558,7 +558,7 @@ private fun LocalProfileOverrideBindingSection(
                     modifier = Modifier.sectionHPadding(),
                     applyHorizontalPadding = false,
                 ) {
-                    SuperSwitch(
+                    SwitchPreference(
                         title = MLang.ProfilesPage.SettingsDialog.SystemPreset,
                         summary = MLang.ProfilesPage.SettingsDialog.SystemPresetSummary,
                         checked = systemPresetEnabled,

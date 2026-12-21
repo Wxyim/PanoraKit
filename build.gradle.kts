@@ -192,6 +192,8 @@ subprojects {
     }
 
     val androidCompileSdk = providers.gradleProperty("android.compileSdk").get().toInt()
+    val androidBuildToolsVersion =
+        providers.gradleProperty("android.buildToolsVersion").orNull?.trim().orEmpty()
     val androidMinSdk = providers.gradleProperty("android.minSdk").get().toInt()
     val androidTargetSdk = providers.gradleProperty("android.targetSdk").get().toInt()
     val javaVer =
@@ -203,6 +205,10 @@ subprojects {
     pluginManager.withPlugin("com.android.library") {
         extensions.configure(LibraryExtension::class.java) {
             compileSdk = androidCompileSdk
+
+            if (androidBuildToolsVersion.isNotBlank()) {
+                buildToolsVersion = androidBuildToolsVersion
+            }
 
             if (ndkVersionValue.isNotBlank()) {
                 ndkVersion = ndkVersionValue
@@ -232,6 +238,10 @@ subprojects {
     pluginManager.withPlugin("com.android.application") {
         extensions.configure(ApplicationExtension::class.java) {
             compileSdk = androidCompileSdk
+
+            if (androidBuildToolsVersion.isNotBlank()) {
+                buildToolsVersion = androidBuildToolsVersion
+            }
 
             if (ndkVersionValue.isNotBlank()) {
                 ndkVersion = ndkVersionValue

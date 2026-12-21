@@ -50,7 +50,6 @@ import com.github.nomadboxlab.monadbox.presentation.component.ScreenLazyColumn
 import com.github.nomadboxlab.monadbox.presentation.component.SemanticTone
 import com.github.nomadboxlab.monadbox.presentation.component.SmallTitle
 import com.github.nomadboxlab.monadbox.presentation.component.TopBar
-import com.github.nomadboxlab.monadbox.presentation.component.miuixTextFieldDrawGuard
 import com.github.nomadboxlab.monadbox.presentation.theme.LocalSpacing
 import com.github.nomadboxlab.monadbox.presentation.theme.adaptiveContentWidth
 import com.github.nomadboxlab.monadbox.presentation.theme.rememberAvailableWindowAdaptiveInfo
@@ -62,7 +61,7 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.extra.SuperSwitch
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -678,13 +677,13 @@ private fun TunServiceOptions(
         onEnableIPv6Change = onEnableIPv6Change,
         onTunStackChange = onTunStackChange,
         extraOptions = {
-            SuperSwitch(
+            SwitchPreference(
                 title = MLang.NetworkSettings.VpnOptions.AllowBypassTitle,
                 summary = MLang.NetworkSettings.VpnOptions.AllowBypassSummary,
                 checked = allowBypass,
                 onCheckedChange = onAllowBypassChange,
             )
-            SuperSwitch(
+            SwitchPreference(
                 title = MLang.NetworkSettings.VpnOptions.SystemProxyTitle,
                 summary = MLang.NetworkSettings.VpnOptions.SystemProxySummary,
                 checked = systemProxy,
@@ -860,19 +859,19 @@ private fun RootTunAdvancedOptions(
                         },
                     onClick = { editDialog = RootTunEditDialogState.RouteExcludeAddress },
                 )
-                SuperSwitch(
+                SwitchPreference(
                     title = MLang.NetworkSettings.RootTun.AutoRouteTitle,
                     summary = MLang.NetworkSettings.RootTun.AutoRouteSummary,
                     checked = rootTunAutoRoute,
                     onCheckedChange = onRootTunAutoRouteChange,
                 )
-                SuperSwitch(
+                SwitchPreference(
                     title = MLang.NetworkSettings.RootTun.StrictRouteTitle,
                     summary = MLang.NetworkSettings.RootTun.StrictRouteSummary,
                     checked = rootTunStrictRoute,
                     onCheckedChange = onRootTunStrictRouteChange,
                 )
-                SuperSwitch(
+                SwitchPreference(
                     title = MLang.NetworkSettings.RootTun.AutoRedirectTitle,
                     summary = MLang.NetworkSettings.RootTun.AutoRedirectSummary,
                     checked = rootTunAutoRedirect,
@@ -1011,19 +1010,19 @@ private fun CommonTunServiceOptions(
     extraOptions: @Composable ColumnScope.() -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        SuperSwitch(
+        SwitchPreference(
             title = MLang.NetworkSettings.VpnOptions.BypassPrivateTitle,
             summary = MLang.NetworkSettings.VpnOptions.BypassPrivateSummary,
             checked = bypassPrivateNetwork,
             onCheckedChange = onBypassPrivateNetworkChange,
         )
-        SuperSwitch(
+        SwitchPreference(
             title = MLang.NetworkSettings.VpnOptions.DnsHijackTitle,
             summary = MLang.NetworkSettings.VpnOptions.DnsHijackSummary,
             checked = dnsHijack,
             onCheckedChange = onDnsHijackChange,
         )
-        SuperSwitch(
+        SwitchPreference(
             title = MLang.NetworkSettings.VpnOptions.EnableIpv6Title,
             summary = MLang.NetworkSettings.VpnOptions.EnableIpv6Summary,
             checked = enableIPv6,
@@ -1070,7 +1069,7 @@ private fun RootTunTextEditDialog(
                 TextField(
                     value = value,
                     onValueChange = onValueChange,
-                    modifier = Modifier.fillMaxWidth().miuixTextFieldDrawGuard(),
+                    modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = keyboardOptions,
                     keyboardActions =
                         KeyboardActions(

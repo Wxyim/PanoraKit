@@ -19,7 +19,7 @@
  *
  */
 
-@file:DependsOn("org.tukaani:xz:1.12")
+@file:DependsOn("org.tukaani:xz:1.13")
 
 import java.io.File
 import java.net.URL
@@ -281,7 +281,7 @@ class NdkTools(private val config: ProjectConfig) {
         }
 
         val preferred =
-            listOf("4.1.2").map { File(cmakeRoot, "$it/bin/cmake$ext") }.firstOrNull { it.isFile }
+            listOf("4.4.5").map { File(cmakeRoot, "$it/bin/cmake$ext") }.firstOrNull { it.isFile }
         if (preferred != null) {
             return preferred.absolutePath
         }
@@ -304,7 +304,7 @@ class NdkTools(private val config: ProjectConfig) {
         }
 
         val preferred =
-            listOf("4.1.2").map { File(cmakeRoot, "$it/bin/ninja$ext") }.firstOrNull { it.isFile }
+            listOf("4.4.5").map { File(cmakeRoot, "$it/bin/ninja$ext") }.firstOrNull { it.isFile }
         if (preferred != null) {
             return preferred.absolutePath
         }
@@ -333,7 +333,8 @@ class NdkTools(private val config: ProjectConfig) {
                 ?.getOrNull(1)
                 ?.toIntOrNull()
 
-        // NDK r27's flags.cmake still declares compatibility below CMake 3.10.
+        // The Android NDK's legacy CMake support files still declare compatibility below CMake
+        // 3.10.
         // CMake 4 supports this cache variable specifically for unmodified third-party code.
         return if (majorVersion != null && majorVersion >= 4) {
             "-DCMAKE_POLICY_VERSION_MINIMUM=3.10"

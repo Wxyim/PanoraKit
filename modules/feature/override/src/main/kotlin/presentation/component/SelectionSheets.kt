@@ -286,7 +286,7 @@ private fun OverrideSelectionInputDialog(
                     errorText = null
                 },
                 label = label,
-                modifier = Modifier.fillMaxWidth().miuixTextFieldDrawGuard(),
+                modifier = Modifier.fillMaxWidth(),
             )
             errorText?.let { message ->
                 OverrideFieldAssistText(text = message, color = MiuixTheme.colorScheme.error)

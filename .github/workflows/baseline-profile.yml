@@ -33,7 +33,7 @@ on:
         description: 'Emulator API level used for profile collection'
         required: false
         type: string
-        default: '36'
+        default: '37'
       commit_profile:
         description: 'Commit the regenerated profile back to this branch'
         required: false
@@ -50,7 +50,7 @@ concurrency:
 env:
   PROFILE_ABI: x86_64
   # Fallbacks for an API dispatch that omits an input; the UI form always sends its defaults.
-  EMULATOR_API_LEVEL: ${{ inputs.emulator_api_level || '36' }}
+  EMULATOR_API_LEVEL: ${{ inputs.emulator_api_level || '37' }}
   COMMIT_PROFILE: ${{ inputs.commit_profile || false }}
 
 jobs:
@@ -74,7 +74,7 @@ jobs:
         # Pinned direct download — avoids fwilhe2/setup-kotlin@main (floating ref).
         run: |
           set -euo pipefail
-          kotlin_version=2.4.20
+          kotlin_version=2.4.21
           curl -fsSL \
             -o /tmp/kotlin-compiler.zip \
             "https://github.com/JetBrains/kotlin/releases/download/v${kotlin_version}/kotlin-compiler-${kotlin_version}.zip"
@@ -100,10 +100,11 @@ jobs:
           SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
           "$SDKMANAGER" \
-            "ndk;27.3.13750724" \
+            "ndk;28.2.13676358" \
+            "platforms;android-37.0" \
             "platform-tools" \
-            "build-tools;36.0.0" \
-            "cmake;4.1.2"
+            "build-tools;37.0.0" \
+            "cmake;4.4.5"
 
       - name: Enable KVM group perms
         run: |

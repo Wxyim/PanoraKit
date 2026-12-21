@@ -558,7 +558,7 @@ internal fun MacrobenchmarkScope.homeModeSwitchJourney(): JourneyResult {
 
     // Switching the routing mode always ends in a toast dialog: an info dialog on success, the
     // no-profile/switch-failed error dialog otherwise. Waiting for it is what puts the
-    // `SuperDialog` -> `DialogLayout` -> `DialogEntry` -> `DialogContentLayout` stack into the
+    // `OverlayDialog` -> `DialogLayout` -> `DialogEntry` -> `DialogContentLayout` stack into the
     // sampled profile; composing it cold, mid enter-animation, is the first-open jank, and
     // `waitForIdle` alone returns before the delayed error branch appears.
     val dialogConfirm = awaitAnyLabel(ConfirmLabels, DialogFeedbackTimeoutMs)

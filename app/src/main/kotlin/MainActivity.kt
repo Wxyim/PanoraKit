@@ -366,10 +366,12 @@ class MainActivity : ComponentActivity() {
             val currentTaskId = taskId
             val task =
                 am.appTasks.firstOrNull { appTask: ActivityManager.AppTask ->
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        appTask.taskInfo.taskId == currentTaskId
-                    } else {
-                        appTask.taskInfo.id == currentTaskId
+                    val taskInfo = appTask.taskInfo
+                    when {
+                        taskInfo == null -> false
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ->
+                            taskInfo.taskId == currentTaskId
+                        else -> taskInfo.id == currentTaskId
                     }
                 }
             task?.setExcludeFromRecents(exclude)

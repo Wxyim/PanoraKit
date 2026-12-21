@@ -40,7 +40,6 @@ import com.github.nomadboxlab.monadbox.presentation.component.AppDialog
 import com.github.nomadboxlab.monadbox.presentation.component.DialogButtonRow
 import com.github.nomadboxlab.monadbox.presentation.component.MiuixEditTextField
 import com.github.nomadboxlab.monadbox.presentation.component.SemanticTone
-import com.github.nomadboxlab.monadbox.presentation.component.miuixTextFieldDrawGuard
 import com.github.nomadboxlab.monadbox.presentation.icon.MonadIcons
 import com.github.nomadboxlab.monadbox.presentation.icon.monad.`Badge-plus`
 import com.github.nomadboxlab.monadbox.presentation.icon.monad.Close
@@ -54,8 +53,8 @@ import dev.oom_wg.purejoy.mlang.MLang
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.extra.DialogDefaults
-import top.yukonga.miuix.kmp.extra.SuperSwitch
+import top.yukonga.miuix.kmp.layout.DialogDefaults
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val SYSTEM_OVERRIDE_PREFIX = "preset-"
@@ -218,7 +217,7 @@ internal fun ProfileSettingsDialog(
                     value = editName,
                     onValueChange = { editName = it },
                     label = MLang.ProfilesPage.Input.ProfileName,
-                    modifier = Modifier.fillMaxWidth().miuixTextFieldDrawGuard(),
+                    modifier = Modifier.fillMaxWidth(),
                 )
 
                 if (profile.type == Profile.Type.Url) {
@@ -226,7 +225,7 @@ internal fun ProfileSettingsDialog(
                         value = editSource,
                         onValueChange = { editSource = it },
                         label = MLang.ProfilesPage.SettingsDialog.ChangeLink,
-                        modifier = Modifier.fillMaxWidth().miuixTextFieldDrawGuard(),
+                        modifier = Modifier.fillMaxWidth(),
                         maxLines = 2,
                     )
                 }
@@ -272,7 +271,7 @@ internal fun ProfileSettingsDialog(
 
                 if (systemPreset != null) {
                     Card {
-                        SuperSwitch(
+                        SwitchPreference(
                             title = MLang.ProfilesPage.SettingsDialog.SystemPreset,
                             summary = MLang.ProfilesPage.SettingsDialog.SystemPresetSummary,
                             checked = systemPresetSelected,

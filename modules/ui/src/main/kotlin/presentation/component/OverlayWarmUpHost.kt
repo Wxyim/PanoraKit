@@ -177,7 +177,7 @@ fun OverlayWarmUpHost() {
  */
 @Composable
 private fun OverlayWarmUpContent(show: Boolean, renderInRootScaffold: Boolean, modifier: Modifier) {
-    // Dialog: SuperDialog -> MiuixPopupUtils.DialogLayout/DialogEntry -> DialogContentLayout. The
+    // Dialog: OverlayDialog -> MiuixPopupUtils.DialogLayout/DialogEntry -> DialogContentLayout. The
     // content mirrors what the toast/error dialogs draw (see `ToastDialogHost`) so the confirmation
     // button and its icon are warmed too.
     AppDialog(
@@ -191,8 +191,8 @@ private fun OverlayWarmUpContent(show: Boolean, renderInRootScaffold: Boolean, m
         ToastDialogInfoContent(onConfirm = {})
     }
 
-    // Bottom sheet: AppActionBottomSheet -> SuperBottomSheet -> BottomSheetContentLayout, the path
-    // behind every `ConfigActionMenuRow`. The title and rows mirror the theme-mode sheet that
+    // Bottom sheet: AppActionBottomSheet -> OverlayBottomSheet -> BottomSheetContentLayout, the
+    // path behind every `ConfigActionMenuRow`. The title and rows mirror the theme-mode sheet that
     // surfaced this cost by hand: `ConfigSelectionBottomSheet` lays out exactly this shape.
     AppActionBottomSheet(
         show = show,

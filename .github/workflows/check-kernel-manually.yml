@@ -118,7 +118,7 @@ jobs:
         # Pinned direct download — avoids fwilhe2/setup-kotlin@main (floating ref).
         run: |
           set -euo pipefail
-          kotlin_version=2.4.20
+          kotlin_version=2.4.21
           curl -fsSL \
             -o /tmp/kotlin-compiler.zip \
             "https://github.com/JetBrains/kotlin/releases/download/v${kotlin_version}/kotlin-compiler-${kotlin_version}.zip"
@@ -147,18 +147,19 @@ jobs:
       - name: Install NDK & build-tools
         run: |
           set -euo pipefail
-          # The hosted runner already preinstalls cmdline-tools (12.0),
-          # platform-tools, build-tools 36.0.0, CMake 4.1.2, and NDK
-          # 27.3.13750724. android-actions/setup-android would download a
-          # second cmdline-tools (20.0) and re-trigger sdkmanager license
-          # prompts on every run, so it has been removed.
+          # The hosted runner already preinstalls cmdline-tools,
+          # platform-tools, CMake, and NDK. The project-pinned NDK and
+          # CMake versions are installed explicitly below; setup-android
+          # would download a second cmdline-tools and re-trigger
+          # sdkmanager license prompts on every run, so it has been removed.
           SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
           "$SDKMANAGER" \
-            "ndk;27.3.13750724" \
+            "ndk;28.2.13676358" \
+            "platforms;android-37.0" \
             "platform-tools" \
-            "build-tools;36.0.0" \
-            "cmake;4.1.2"
+            "build-tools;37.0.0" \
+            "cmake;4.4.5"
 
       - name: Configure local.properties
         run: |
@@ -309,7 +310,7 @@ jobs:
             exit 1
           fi
       
-          APKSIGNER="$ANDROID_SDK_ROOT/build-tools/36.0.0/apksigner"
+          APKSIGNER="$ANDROID_SDK_ROOT/build-tools/37.0.0/apksigner"
       
           if [ ! -x "$APKSIGNER" ]; then
             echo "::error::apksigner not found"

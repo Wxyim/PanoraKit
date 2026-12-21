@@ -135,7 +135,7 @@ fun OverrideExtraFieldDialog(
                     errorText = null
                 },
                 label = MLang.Override.Editor.KeyName,
-                modifier = Modifier.fillMaxWidth().miuixTextFieldDrawGuard(),
+                modifier = Modifier.fillMaxWidth(),
             )
             if (selectedType != OverrideExtraFieldValueType.Null) {
                 MiuixEditTextField(
@@ -161,8 +161,7 @@ fun OverrideExtraFieldDialog(
                                     if (selectedType == OverrideExtraFieldValueType.JsonFragment)
                                         140.dp
                                     else 0.dp
-                            )
-                            .miuixTextFieldDrawGuard(),
+                            ),
                     maxLines =
                         if (selectedType == OverrideExtraFieldValueType.JsonFragment) 12 else 1,
                 )

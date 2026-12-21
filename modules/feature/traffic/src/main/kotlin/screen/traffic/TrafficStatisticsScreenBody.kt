@@ -62,7 +62,6 @@ import com.github.nomadboxlab.monadbox.presentation.component.ScreenLazyColumn
 import com.github.nomadboxlab.monadbox.presentation.component.TopBar
 import com.github.nomadboxlab.monadbox.presentation.component.TrafficBarChart
 import com.github.nomadboxlab.monadbox.presentation.component.appClickable
-import com.github.nomadboxlab.monadbox.presentation.component.miuixTextFieldDrawGuard
 import com.github.nomadboxlab.monadbox.presentation.theme.AppTheme
 import com.github.nomadboxlab.monadbox.presentation.theme.LocalSemanticColors
 import com.github.nomadboxlab.monadbox.presentation.theme.TrafficStatisticsScreenLayoutDefaults
@@ -401,7 +400,7 @@ private fun DetailsCard(
                 value = searchQuery,
                 onValueChange = onSearchQueryChange,
                 label = MLang.TrafficStatistics.RecentRequests.SearchHint,
-                modifier = Modifier.fillMaxWidth().miuixTextFieldDrawGuard(),
+                modifier = Modifier.fillMaxWidth(),
             )
 
             if (recentRequests.isEmpty()) {

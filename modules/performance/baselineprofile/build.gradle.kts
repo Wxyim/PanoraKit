@@ -12,6 +12,7 @@ plugins {
 android {
     namespace = "${providers.gradleProperty("project.namespace.base").get()}.baselineprofile"
     compileSdk = providers.gradleProperty("android.compileSdk").get().toInt()
+    buildToolsVersion = providers.gradleProperty("android.buildToolsVersion").get()
     targetProjectPath = ":app"
     experimentalProperties["android.experimental.self-instrumenting"] = true
 

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,7 +46,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.extra.SuperSwitch
+import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w360dp-h640dp")
@@ -79,8 +81,12 @@ class AccessControlSettingsSheetRenderTest {
                                 .verticalScroll(rememberScrollState())
                     ) {
                         Card {
-                            SuperSwitch(title = "显示系统应用", checked = true, onCheckedChange = {})
-                            SuperSwitch(title = "已选应用优先", checked = false, onCheckedChange = {})
+                            SwitchPreference(title = "显示系统应用", checked = true, onCheckedChange = {})
+                            SwitchPreference(
+                                title = "已选应用优先",
+                                checked = false,
+                                onCheckedChange = {},
+                            )
                             EnumSelector(
                                 title = "排序方式",
                                 currentValue = 0,
@@ -145,8 +151,12 @@ class AccessControlSettingsSheetRenderTest {
     @Test
     fun buttonsStayVisibleOnTypicalPhoneWindow() {
         composeTestRule.setContent {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                sheetContent()
+            // Robolectric's native Skia predates the AGSL `layout(color)` qualifier used by
+            // Miuix 0.9's squircle shader; fall back to rounded corners in this render test.
+            CompositionLocalProvider(LocalSquircleEnabled provides false) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    sheetContent()
+                }
             }
         }
 
@@ -172,8 +182,10 @@ class AccessControlSettingsSheetRenderTest {
     @Config(sdk = [34], qualifiers = "w360dp-h600dp")
     fun buttonsStayVisibleOnShortWindow() {
         composeTestRule.setContent {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                sheetContent()
+            CompositionLocalProvider(LocalSquircleEnabled provides false) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    sheetContent()
+                }
             }
         }
 

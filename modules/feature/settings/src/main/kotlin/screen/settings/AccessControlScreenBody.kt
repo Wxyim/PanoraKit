@@ -74,7 +74,6 @@ import com.github.nomadboxlab.monadbox.presentation.component.ScreenLazyColumn
 import com.github.nomadboxlab.monadbox.presentation.component.SemanticTone
 import com.github.nomadboxlab.monadbox.presentation.component.SmallTitle
 import com.github.nomadboxlab.monadbox.presentation.component.TopBar
-import com.github.nomadboxlab.monadbox.presentation.component.miuixTextFieldDrawGuard
 import com.github.nomadboxlab.monadbox.presentation.icon.MonadIcons
 import com.github.nomadboxlab.monadbox.presentation.icon.monad.`Badge-plus`
 import com.github.nomadboxlab.monadbox.presentation.icon.monad.Check
@@ -89,7 +88,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.extra.SuperSwitch
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val AccessControlSettingsButtonRowHeight = 56.dp
@@ -280,8 +279,7 @@ fun AccessControlScreenBody(navigator: DestinationsNavigator) {
                                             onValueChange = viewModel::onManualPackageNameChange,
                                             label =
                                                 MLang.AccessControl.AppList.ManualAddPlaceholder,
-                                            modifier =
-                                                Modifier.fillMaxWidth().miuixTextFieldDrawGuard(),
+                                            modifier = Modifier.fillMaxWidth(),
                                             keyboardOptions =
                                                 androidx.compose.foundation.text.KeyboardOptions(
                                                     imeAction = ImeAction.Done
@@ -414,12 +412,12 @@ fun AccessControlScreenBody(navigator: DestinationsNavigator) {
                                         .verticalScroll(rememberScrollState())
                             ) {
                                 top.yukonga.miuix.kmp.basic.Card {
-                                    SuperSwitch(
+                                    SwitchPreference(
                                         title = MLang.AccessControl.Settings.ShowSystemApps,
                                         checked = uiState.showSystemApps,
                                         onCheckedChange = { viewModel.onShowSystemAppsChange(it) },
                                     )
-                                    SuperSwitch(
+                                    SwitchPreference(
                                         title = MLang.AccessControl.Settings.SelectedFirst,
                                         checked = uiState.selectedFirst,
                                         onCheckedChange = { viewModel.onSelectedFirstChange(it) },
@@ -733,9 +731,7 @@ private fun ExpandedSearchOverlay(
                 label = MLang.AccessControl.Search.Placeholder,
                 singleLine = true,
                 modifier =
-                    Modifier.fillMaxWidth()
-                        .padding(horizontal = spacing.lg, vertical = spacing.md)
-                        .miuixTextFieldDrawGuard(),
+                    Modifier.fillMaxWidth().padding(horizontal = spacing.lg, vertical = spacing.md),
             )
 
             LazyColumn(

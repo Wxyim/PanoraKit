@@ -13,11 +13,14 @@ CI platform: Ubuntu (GitHub Actions).
 Required toolchain:
 
 - JDK 21
-- Android SDK (compile/target 36)
-- Android NDK 27.3.13750724
+- Android SDK (compile/target 37)
+- Android NDK 28.2.13676358
+- Android SDK CMake 4.4.5
+- Android Command-line Tools 24.0
 - Kotlin command runner in PATH (for `scripts/native-build.main.kts`)
 
-Authoritative version file: [gradle.properties](../gradle.properties)
+Version configuration: [gradle.properties](../gradle.properties) (SDK/NDK),
+[scripts/native-build.main.kts](../scripts/native-build.main.kts) (CMake)
 
 > **AGP 9 built-in Kotlin.** This project relies on AGP 9's bundled Kotlin
 > support: Android library/application modules do **not** declare

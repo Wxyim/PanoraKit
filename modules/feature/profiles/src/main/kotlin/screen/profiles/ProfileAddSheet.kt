@@ -56,7 +56,6 @@ import com.github.nomadboxlab.monadbox.presentation.component.AppActionBottomShe
 import com.github.nomadboxlab.monadbox.presentation.component.AppBottomSheetCloseAction
 import com.github.nomadboxlab.monadbox.presentation.component.AppBottomSheetConfirmAction
 import com.github.nomadboxlab.monadbox.presentation.component.appClickable
-import com.github.nomadboxlab.monadbox.presentation.component.miuixTextFieldDrawGuard
 import com.github.nomadboxlab.monadbox.presentation.icon.MonadIcons
 import com.github.nomadboxlab.monadbox.presentation.icon.monad.`Package-check`
 import com.github.nomadboxlab.monadbox.presentation.theme.AppTheme
@@ -67,7 +66,7 @@ import java.util.*
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.extra.WindowSpinner
+import top.yukonga.miuix.kmp.preference.WindowSpinnerPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -457,18 +456,16 @@ internal fun AddProfileSheet(
                     ) {
                         top.yukonga.miuix.kmp.basic.Card {
                             Box(modifier = Modifier.alpha(if (isEditing) 0.5f else 1f)) {
-                                WindowSpinner(
+                                WindowSpinnerPreference(
                                     title = MLang.ProfilesPage.Type.Title,
                                     items =
                                         listOf(
-                                            SpinnerEntry(
-                                                title = MLang.ProfilesPage.Type.Subscription
+                                            DropdownItem(
+                                                text = MLang.ProfilesPage.Type.Subscription
                                             ),
-                                            SpinnerEntry(title = MLang.ProfilesPage.Type.LocalFile),
-                                            SpinnerEntry(title = MLang.ProfilesPage.Type.QrScan),
-                                            SpinnerEntry(
-                                                title = MLang.ProfilesPage.Type.BlankConfig
-                                            ),
+                                            DropdownItem(text = MLang.ProfilesPage.Type.LocalFile),
+                                            DropdownItem(text = MLang.ProfilesPage.Type.QrScan),
+                                            DropdownItem(text = MLang.ProfilesPage.Type.BlankConfig),
                                         ),
                                     selectedIndex = selectedTypeIndex,
                                     onSelectedIndexChange = {
@@ -572,8 +569,7 @@ internal fun AddProfileSheet(
                                                 }
                                             },
                                             label = MLang.ProfilesPage.Input.ProfileName,
-                                            modifier =
-                                                Modifier.fillMaxWidth().miuixTextFieldDrawGuard(),
+                                            modifier = Modifier.fillMaxWidth(),
                                         )
 
                                         Text(
@@ -593,8 +589,7 @@ internal fun AddProfileSheet(
                                                 }
                                             },
                                             label = MLang.ProfilesPage.Input.ProfileName,
-                                            modifier =
-                                                Modifier.fillMaxWidth().miuixTextFieldDrawGuard(),
+                                            modifier = Modifier.fillMaxWidth(),
                                         )
 
                                         if (typeIndex == 0) {
@@ -609,9 +604,7 @@ internal fun AddProfileSheet(
                                                 maxLines = 2,
                                                 readOnly = isEditing,
                                                 enabled = !isEditing,
-                                                modifier =
-                                                    Modifier.fillMaxWidth()
-                                                        .miuixTextFieldDrawGuard(),
+                                                modifier = Modifier.fillMaxWidth(),
                                             )
                                         } else {
                                             TextField(
@@ -626,8 +619,7 @@ internal fun AddProfileSheet(
                                                             onClickLabel =
                                                                 MLang.ProfilesPage.Input.SelectFile,
                                                             onClick = { launcher.launch("*/*") },
-                                                        )
-                                                        .miuixTextFieldDrawGuard(),
+                                                        ),
                                             )
                                         }
 

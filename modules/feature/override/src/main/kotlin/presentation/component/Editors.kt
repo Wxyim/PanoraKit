@@ -370,7 +370,7 @@ private fun OverrideIntInputContent(
                     textValue = updatedValue.filter { it.isDigit() || it == '-' }
                 },
                 label = placeholder,
-                modifier = Modifier.fillMaxWidth().miuixTextFieldDrawGuard(),
+                modifier = Modifier.fillMaxWidth(),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AppCommandButton(

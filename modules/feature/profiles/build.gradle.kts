@@ -62,6 +62,7 @@ dependencies {
     implementation(libs.koin.android)
     implementation(libs.koin.androidx.compose)
     implementation(libs.miuix)
+    implementation(libs.miuix.preference)
     implementation(libs.miuix.icons)
     implementation(libs.compose.destinations.core)
     implementation(libs.timber)

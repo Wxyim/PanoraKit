@@ -60,6 +60,7 @@ dependencies {
     implementation(libs.compose.destinations.core)
     implementation(libs.timber)
     implementation(libs.miuix)
+    implementation(libs.miuix.preference)
     implementation(libs.miuix.icons)
     implementation(libs.reorderable)
 
