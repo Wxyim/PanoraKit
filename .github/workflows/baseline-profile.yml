@@ -263,6 +263,11 @@ jobs:
           cores: 4
           ram-size: 4096M
           heap-size: 1024M
+          # The API 37.0 image creates the AVD with an 800 MiB /data partition by default, which
+          # fills up during the boot itself (ENOSPC, taking system_server down with it) before any
+          # APK can be installed. Override it so /data has room for the boot data, both APKs and
+          # the profile collection.
+          disk-size: 8G
           disable-animations: true
           emulator-options: >-
             -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
@@ -290,8 +295,14 @@ jobs:
           # A sampler in the script records host memory and the top RSS consumers in the report dir
           # every 15 s: the flake kills the emulator process on the host with no guest-side trace,
           # and this is the run's only record of how close the host was to its limit when it happens.
+          #
+          # Gradle can return BUILD SUCCESSFUL with 0 tests when the device test fails before
+          # running (e.g. the APK never installs), and the baseline-profile plugin then deletes the
+          # source profile files it failed to regenerate. Check the produced files explicitly so a
+          # silent no-op fails this attempt (and triggers the retry) instead of reaching the commit
+          # step.
           script: |
-            mkdir -p build/reports/baseline-profile; ( while true; do date -u +%H:%M:%S; free -m | head -2; ps -eo rss,comm --sort=-rss | head -8; sleep 15; done ) > build/reports/baseline-profile/host-memory.txt 2>&1 & MON_PID=$!; stdbuf -oL -eL adb logcat -b all -v threadtime > build/reports/baseline-profile/logcat.txt 2>&1 & LOG_PID=$!; ./gradlew :app:generateBaselineProfile -Pabi.app.list=${PROFILE_ABI} -Pstartup.gate.enabled=false -Prelease.signing.required=false -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseG1GC -XX:+ParallelRefProcEnabled -Dfile.encoding=UTF-8" --no-daemon; rc=$?; kill "$LOG_PID" "$MON_PID" >/dev/null 2>&1 || true; sleep 1; if [ ! -s build/reports/baseline-profile/logcat.txt ]; then timeout 60 adb logcat -b all -d > build/reports/baseline-profile/logcat.txt || true; fi; exit $rc
+            mkdir -p build/reports/baseline-profile; ( while true; do date -u +%H:%M:%S; free -m | head -2; ps -eo rss,comm --sort=-rss | head -8; sleep 15; done ) > build/reports/baseline-profile/host-memory.txt 2>&1 & MON_PID=$!; stdbuf -oL -eL adb logcat -b all -v threadtime > build/reports/baseline-profile/logcat.txt 2>&1 & LOG_PID=$!; ./gradlew :app:generateBaselineProfile -Pabi.app.list=${PROFILE_ABI} -Pstartup.gate.enabled=false -Prelease.signing.required=false -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseG1GC -XX:+ParallelRefProcEnabled -Dfile.encoding=UTF-8" --no-daemon; rc=$?; if [ $rc -eq 0 ]; then for p in baseline-prof.txt startup-prof.txt; do found=0; for d in app/src/main/baselineProfiles app/src/main/generated/baselineProfiles app/src/release/baselineProfiles; do [ -s "$d/$p" ] && found=1; done; if [ $found -ne 1 ]; then echo "::error::Gradle succeeded but produced no $p"; rc=1; fi; done; fi; kill "$LOG_PID" "$MON_PID" >/dev/null 2>&1 || true; sleep 1; if [ ! -s build/reports/baseline-profile/logcat.txt ]; then timeout 60 adb logcat -b all -d > build/reports/baseline-profile/logcat.txt || true; fi; exit $rc
 
       - name: Generate baseline profile (retry)
         id: generate_retry
@@ -321,12 +332,13 @@ jobs:
           cores: 4
           ram-size: 4096M
           heap-size: 1024M
+          disk-size: 8G
           disable-animations: true
           emulator-options: >-
             -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
             -camera-back none -no-snapshot
           script: |
-            mkdir -p build/reports/baseline-profile; ( while true; do date -u +%H:%M:%S; free -m | head -2; ps -eo rss,comm --sort=-rss | head -8; sleep 15; done ) > build/reports/baseline-profile/host-memory.txt 2>&1 & MON_PID=$!; stdbuf -oL -eL adb logcat -b all -v threadtime > build/reports/baseline-profile/logcat.txt 2>&1 & LOG_PID=$!; ./gradlew :app:generateBaselineProfile -Pabi.app.list=${PROFILE_ABI} -Pstartup.gate.enabled=false -Prelease.signing.required=false -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseG1GC -XX:+ParallelRefProcEnabled -Dfile.encoding=UTF-8" --no-daemon; rc=$?; kill "$LOG_PID" "$MON_PID" >/dev/null 2>&1 || true; sleep 1; if [ ! -s build/reports/baseline-profile/logcat.txt ]; then timeout 60 adb logcat -b all -d > build/reports/baseline-profile/logcat.txt || true; fi; exit $rc
+            mkdir -p build/reports/baseline-profile; ( while true; do date -u +%H:%M:%S; free -m | head -2; ps -eo rss,comm --sort=-rss | head -8; sleep 15; done ) > build/reports/baseline-profile/host-memory.txt 2>&1 & MON_PID=$!; stdbuf -oL -eL adb logcat -b all -v threadtime > build/reports/baseline-profile/logcat.txt 2>&1 & LOG_PID=$!; ./gradlew :app:generateBaselineProfile -Pabi.app.list=${PROFILE_ABI} -Pstartup.gate.enabled=false -Prelease.signing.required=false -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseG1GC -XX:+ParallelRefProcEnabled -Dfile.encoding=UTF-8" --no-daemon; rc=$?; if [ $rc -eq 0 ]; then for p in baseline-prof.txt startup-prof.txt; do found=0; for d in app/src/main/baselineProfiles app/src/main/generated/baselineProfiles app/src/release/baselineProfiles; do [ -s "$d/$p" ] && found=1; done; if [ $found -ne 1 ]; then echo "::error::Gradle succeeded but produced no $p"; rc=1; fi; done; fi; kill "$LOG_PID" "$MON_PID" >/dev/null 2>&1 || true; sleep 1; if [ ! -s build/reports/baseline-profile/logcat.txt ]; then timeout 60 adb logcat -b all -d > build/reports/baseline-profile/logcat.txt || true; fi; exit $rc
 
       - name: Capture host diagnostics
         # The flake kills the emulator process on the host with no guest-side trace. This keeps the
@@ -381,6 +393,7 @@ jobs:
           fi
 
       - name: Collect journey report
+        id: collect_report
         # The generator reports which journeys really exercised their surface; without this a
         # reworded UI silently shrinks profile coverage while the job stays green.
         #
@@ -445,6 +458,7 @@ jobs:
           echo "All required journeys exercised their surface ($summaries report block(s))."
 
       - name: Verify generated profile
+        id: verify
         if: always() && (steps.generate.outcome == 'success' || steps.generate_retry.outcome == 'success')
         run: |
           set -euo pipefail
@@ -498,9 +512,13 @@ jobs:
           if-no-files-found: warn
 
       - name: Fail on profile drift
+        id: drift
         # A stale committed profile still looks green in every other job, so any drift found here has
-        # to fail loudly rather than be quietly ignored between manual runs.
-        if: always() && (steps.generate.outcome == 'success' || steps.generate_retry.outcome == 'success')
+        # to fail loudly rather than be quietly ignored between manual runs. Only runs after the
+        # generated profile actually passed journey/coverage verification: a failed collection can
+        # leave the source profile files deleted, and that must never be mistaken for drift (or
+        # committed as a regenerated profile).
+        if: always() && (steps.generate.outcome == 'success' || steps.generate_retry.outcome == 'success') && steps.collect_report.outcome == 'success' && steps.verify.outcome == 'success'
         run: |
           set -euo pipefail
           paths=()
@@ -512,7 +530,25 @@ jobs:
               paths+=("$candidate")
             fi
           done
-          if [ "${#paths[@]}" -eq 0 ] || [ -z "$(git status --porcelain -- "${paths[@]}")" ]; then
+          profile_found=0
+          for candidate in \
+            app/src/main/baselineProfiles/baseline-prof.txt \
+            app/src/main/generated/baselineProfiles/baseline-prof.txt \
+            app/src/release/baselineProfiles/baseline-prof.txt; do
+            if [ -s "$candidate" ]; then
+              profile_found=1
+            fi
+          done
+          if [ "$profile_found" -ne 1 ]; then
+            echo "::error::No baseline profile is present after generation."
+            exit 1
+          fi
+          if [ -n "$(git diff --name-only --diff-filter=D -- "${paths[@]}")" ]; then
+            echo "::error::Generation deleted committed baseline profile files:"
+            git diff --name-only --diff-filter=D -- "${paths[@]}"
+            exit 1
+          fi
+          if [ -z "$(git status --porcelain -- "${paths[@]}")" ]; then
             echo "Committed baseline profile already matches the freshly generated one."
             exit 0
           fi
@@ -536,7 +572,7 @@ jobs:
           echo "Drift detected and commit_profile=true; the next step commits the regenerated profile."
 
       - name: Commit regenerated profile
-        if: always() && (steps.generate.outcome == 'success' || steps.generate_retry.outcome == 'success') && env.COMMIT_PROFILE == 'true'
+        if: always() && (steps.generate.outcome == 'success' || steps.generate_retry.outcome == 'success') && steps.collect_report.outcome == 'success' && steps.verify.outcome == 'success' && steps.drift.outcome == 'success' && env.COMMIT_PROFILE == 'true'
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -549,6 +585,11 @@ jobs:
               git add -- "$candidate"
             fi
           done
+          if [ -n "$(git diff --cached --name-only --diff-filter=D)" ]; then
+            echo "::error::Refusing to commit deleted baseline profile files:"
+            git diff --cached --name-only --diff-filter=D
+            exit 1
+          fi
           if git diff --cached --quiet; then
             echo "Profile unchanged — nothing to commit."
             exit 0
