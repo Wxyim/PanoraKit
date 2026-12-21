@@ -560,6 +560,11 @@ aboutLibraries {
         // for components the dependency graph cannot describe (e.g. the synced mihomo kernel,
         // or libraries whose POM omits license metadata such as libsu).
         configPath = file("../config/aboutlibraries")
+
+        // AboutLibraries probes https://api.github.com/rate_limit even when remote license/funding
+        // fetching is disabled. Provide a token when available (CI maps GITHUB_TOKEN) so shared
+        // runner IPs do not exhaust the unauthenticated 60 requests/hour quota.
+        providers.environmentVariable("GITHUB_TOKEN").orNull?.let { gitHubApiToken.set(it) }
     }
 }
 

@@ -46,12 +46,12 @@ internal object BenchmarkConfig {
     const val JourneyReportFileName = "journey-report.txt"
 
     /**
-     * Clipboard directory under the app's external media dir that the connected-test engine pulls
-     * to the host (AGP additional test output) - the same channel the benchmark's profile fragments
-     * arrive through. Keep in sync with the adoption path in
+     * Instrumentation argument carrying the clipboard directory the connected-test engine pulls to
+     * the host (AGP additional test output) - the same channel the benchmark's profile fragments
+     * arrive through. AGP and Benchmark both use this key; keep in sync with the adoption path in
      * `.github/workflows/baseline-profile.yml`.
      */
-    const val AdditionalTestOutputDirName = "additional_test_output"
+    const val AdditionalTestOutputDirArgument = "additionalTestOutputDir"
 
     const val JourneyReportTag = "MonadBoxBaselineProfile"
     const val JourneyReportBeginMarker = "MONADBOX_BASELINE_JOURNEY_REPORT_BEGIN"

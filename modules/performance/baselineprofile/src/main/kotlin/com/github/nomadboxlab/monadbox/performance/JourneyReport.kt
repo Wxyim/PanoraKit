@@ -162,23 +162,27 @@ internal class JourneyReport(private val targetPackage: String) {
     /**
      * Copy the report to the app's `additional_test_output` clipboard for the CI workflow.
      *
-     * This is the route the workflow uses: the connected-test engine pulls everything under
-     * `<external media>/additional_test_output` to the host before the cleanup uninstalls the
-     * packages - the same channel the benchmark's own profile fragments arrive through. A post-run
-     * `adb pull` can never see the report (the uninstall wipes /sdcard/Android/data), and a
-     * device-side shell copy from inside this test process proved unreliable, so this plain file
-     * copy is the whole mechanism. Best-effort: the workflow still has its logcat fallback, so a
-     * failed copy only has to be visible in the logcat trail.
+     * This is the route the workflow uses: AGP passes the output directory as the
+     * `additionalTestOutputDir` instrumentation argument, and the connected-test engine pulls
+     * everything under it to the host before the cleanup uninstalls the packages - the same channel
+     * the benchmark's own profile fragments arrive through. Reading the argument also avoids the
+     * deprecated `Context.getExternalMediaDirs()` API. A post-run `adb pull` can never see the
+     * report (the uninstall wipes /sdcard/Android/data), and a device-side shell copy from inside
+     * this test process proved unreliable, so this plain file copy is the whole mechanism.
+     * Best-effort: the workflow still has its logcat fallback, so a failed copy only has to be
+     * visible in the logcat trail.
      */
     private fun copyToAdditionalTestOutput(file: File) {
         val outcome = runCatching {
-            val mediaDir =
-                InstrumentationRegistry.getInstrumentation()
-                    .targetContext
-                    .getExternalMediaDirs()
-                    ?.firstOrNull() ?: error("no external media dir")
             val outputDir =
-                File(mediaDir, BenchmarkConfig.AdditionalTestOutputDirName).apply { mkdirs() }
+                InstrumentationRegistry.getArguments()
+                    .getString(BenchmarkConfig.AdditionalTestOutputDirArgument)
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let(::File)
+                    ?.apply { mkdirs() }
+                    ?: error(
+                        "no ${BenchmarkConfig.AdditionalTestOutputDirArgument} instrumentation argument"
+                    )
             val target = File(outputDir, BenchmarkConfig.JourneyReportFileName)
             file.copyTo(target, overwrite = true)
             target.absolutePath

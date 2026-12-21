@@ -29,6 +29,21 @@ android {
     testOptions { animationsDisabled = true }
 }
 
+val profileGeneratorTestClass =
+    "com.github.nomadboxlab.monadbox.performance.BaselineProfileGenerator"
+
+androidComponents {
+    onVariants { variant ->
+        // Profile collection variants must only run the profile generator. Without a class filter
+        // the instrumentation runner also discovers StartupBenchmarks; MacrobenchmarkRule skips it
+        // through a JUnit assumption, which the connected-test XML records as a failure even though
+        // Gradle stays green. Macrobenchmarks remain available in the benchmark variants.
+        if (variant.buildType?.startsWith("nonMinified") == true) {
+            variant.instrumentationRunnerArguments.put("class", profileGeneratorTestClass)
+        }
+    }
+}
+
 dependencies {
     implementation(libs.benchmark.macro.junit4)
     implementation(libs.test.ext.junit)

@@ -49,9 +49,10 @@ concurrency:
 
 env:
   PROFILE_ABI: x86_64
+  AVD_NAME: test
   # Fallbacks for an API dispatch that omits an input; the UI form always sends its defaults.
   # API 36+ publishes minor-versioned platform/system-image packages (`android-37.0`, not
-  # `android-37`); android-emulator-runner builds `platforms;android-${api-level}` verbatim.
+  # `android-37`); the Android CLI package paths use that spelling verbatim.
   EMULATOR_API_LEVEL: ${{ inputs.emulator_api_level || '37.0' }}
   COMMIT_PROFILE: ${{ inputs.commit_profile || false }}
 
@@ -97,51 +98,34 @@ jobs:
         uses: gradle/actions/setup-gradle@v6.3.0
 
       - name: Update Android command-line tools
-        # The ubuntu-24.04 runner image ships Command-line Tools 12.0, whose avdmanager cannot
-        # parse Major.Minor package versions (`system-images;android-37.0;...`): it writes
-        # `target=android-0` into the AVD's config.ini instead of `target=android-37.0`, which makes
-        # the emulator skip Vulkan/GLDirectMem setup. SurfaceFlinger then aborts in
-        # RegionSamplingThread with `Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma`
-        # (actions/runner-images#14484). Parsing was fixed in 20.0. sdkmanager refuses to overwrite
-        # the preinstalled `latest` directory and installs beside it as `latest-2`, so swap that
-        # copy into `latest` before the emulator action calls avdmanager.
-        run: |
-          set -euo pipefail
-          tools_root="$ANDROID_SDK_ROOT/cmdline-tools"
-          sdkmanager="$tools_root/latest/bin/sdkmanager"
-          rm -rf "$tools_root/latest-2"
-          yes 2>/dev/null | "$sdkmanager" --install "cmdline-tools;latest" >/tmp/cmdline-tools-install.log 2>&1 || true
-          if [ -f "$tools_root/latest-2/source.properties" ]; then
-            rm -rf "$tools_root/latest"
-            mv "$tools_root/latest-2" "$tools_root/latest"
-          fi
-          version="$(sed -n 's/^Pkg\.Revision=//p' "$tools_root/latest/source.properties" | tail -n 1)"
-          major="${version%%.*}"
-          echo "Android command-line tools: ${version:-unknown}"
-          case "$major" in
-            ''|*[!0-9]*)
-              tail -n 40 /tmp/cmdline-tools-install.log >&2 || true
-              echo "::error::Could not determine the Android command-line tools version"
-              exit 1
-              ;;
-          esac
-          if [ "$major" -lt 20 ]; then
-            tail -n 40 /tmp/cmdline-tools-install.log >&2 || true
-            echo "::error::Android command-line tools ${version} do not support Major.Minor SDK packages"
-            exit 1
-          fi
+        # The runner image ships Command-line Tools 12.0, which has no Android CLI and cannot parse
+        # Major.Minor packages such as android-37.0. Replace it with `cmdline-tools;latest` from the
+        # SDK repository without invoking the deprecated sdkmanager; see the script for details.
+        run: bash scripts/update-android-cmdline-tools.sh
 
       - name: Install NDK & build-tools
         run: |
           set -euo pipefail
-          SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-          "$SDKMANAGER" \
-            "ndk;28.2.13676358" \
-            "platforms;android-37.0" \
+          android="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/android"
+          "$android" --sdk="$ANDROID_SDK_ROOT" sdk install \
+            "ndk/28.2.13676358" \
+            "platforms/android-37.0" \
             "platform-tools" \
-            "build-tools;37.0.0" \
-            "cmake;4.4.5"
+            "build-tools/37.0.0" \
+            "cmake/4.4.5"
+          # Android CLI exits 0 when a package name is not found, so verify the installed
+          # directories instead of relying on its exit status.
+          for pkg in \
+            ndk/28.2.13676358 \
+            platforms/android-37.0 \
+            platform-tools \
+            build-tools/37.0.0 \
+            cmake/4.4.5; do
+            if [ ! -f "$ANDROID_SDK_ROOT/$pkg/source.properties" ]; then
+              echo "::error::Android SDK package was not installed: $pkg"
+              exit 1
+            fi
+          done
 
       - name: Enable KVM group perms
         run: |
@@ -249,18 +233,22 @@ jobs:
 
       - name: Pre-build collection targets
         # The 16 GB runner cannot comfortably hold this build's JVMs (8 g Gradle heap, 4 g Kotlin
-        # compile daemon) and the 2.5 GB AVD at the same time. The emulator-runner step boots the AVD
-        # *before* its script starts Gradle, so the old shape ran the whole compile-and-package build
+        # compile daemon) and the 2.5 GB AVD at the same time. The collection step boots the AVD
+        # *before* it starts Gradle, so the old shape ran the whole compile-and-package build
         # with the emulator already resident, and the AVD was then killed mid-test - right after the
         # connected test force-stops, dex2oats and cold-starts the app for the journeys, the moment a
         # host under pressure crosses the line. `adb: device offline` with no guest-side crash trace
         # is the emulator process dying on the host, not the app.
         #
-        # Building the collection's APKs here, before any emulator exists, makes the emulator step's
+        # Building the collection's APKs here, before any emulator exists, makes the collection step's
         # `:app:generateBaselineProfile` find every task up-to-date: that invocation becomes
         # install-and-test only, and the memory the full build would hold during the risky phase is
         # gone. `in-process` keeps the Kotlin compiler inside the single-use Gradle daemon, so no
         # 4 g Kotlin daemon outlives this step (the default daemon strategy leaves one behind).
+        env:
+          # AboutLibraries probes the GitHub API even with remote fetching off; authenticate it so
+          # shared runner IPs do not exhaust the unauthenticated rate limit.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           ./gradlew :app:assembleNonMinifiedRelease \
@@ -271,6 +259,24 @@ jobs:
             -Pkotlin.compiler.execution.strategy=in-process \
             --no-daemon
 
+      - name: Install emulator & system image
+        # Installed outside the collection script so the retry reuses them instead of downloading
+        # again. `android sdk install` is the Android CLI replacement for sdkmanager.
+        run: |
+          set -euo pipefail
+          android="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/android"
+          packages=(
+            "emulator"
+            "system-images/android-${EMULATOR_API_LEVEL}/google_apis/${PROFILE_ABI}"
+          )
+          "$android" --sdk="$ANDROID_SDK_ROOT" sdk install "${packages[@]}"
+          for pkg in "${packages[@]}"; do
+            if [ ! -f "$ANDROID_SDK_ROOT/$pkg/source.properties" ]; then
+              echo "::error::Android SDK package was not installed: $pkg"
+              exit 1
+            fi
+          done
+
       - name: Generate baseline profile
         id: generate
         # The AVD dies mid-test often enough that this first attempt is treated as a probe: the
@@ -280,64 +286,14 @@ jobs:
         # retry as well, which has no `continue-on-error`, so the job goes red exactly when the
         # collection never succeeded.
         continue-on-error: true
-        uses: ReactiveCircus/android-emulator-runner@v2.38.0
-        with:
-          api-level: ${{ env.EMULATOR_API_LEVEL }}
-          arch: x86_64
-          target: google_apis
-          # The flake the retry absorbs kills the emulator a few minutes into the journeys, while the
-          # guest is force-stopping, dex2oating and cold-starting the 50 MB app with the IME and the
-          # system UI live. Give the guest enough headroom that it is not fighting its own lmkd at
-          # that moment - 1 g of app heap, raised from 768 m once the recovery retry started carrying
-          # most dispatches - and the four cores the runner actually has: the pre-build above keeps
-          # the emulator phase free of competing Gradle compiles, so the CPUs are the emulator's to use.
-          #
-          # The collection invocation also caps the Gradle heap at 4 g (the 8 g default targets the
-          # full builds; this phase only installs and runs the test), so the host keeps several
-          # gigabytes of headroom while the emulator is alive.
-          cores: 4
-          ram-size: 4096M
-          heap-size: 1024M
-          # The API 37.0 image creates the AVD with an 800 MiB /data partition by default, which
-          # fills up during the boot itself (ENOSPC, taking system_server down with it) before any
-          # APK can be installed. Override it so /data has room for the boot data, both APKs and
-          # the profile collection.
-          disk-size: 8G
-          disable-animations: true
-          emulator-options: >-
-            -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-            -camera-back none -no-snapshot
-          # This input is NOT a shell block: the action trims it, splits it on newlines and runs each
-          # line as its own `sh -c <line>`. A backslash line continuation therefore reaches Gradle as
-          # a literal `\` argument ("Task '\' not found"), and nothing carries between lines. Keep
-          # every command on a single line.
-          #
-          # ADB work must live inside this script: the action kills the emulator as soon as the script
-          # returns, after which any `adb` call just blocks on "waiting for device" until the job
-          # times out. The journey report is not fetched here: the generator copies it into the app's
-          # external media dir under `additional_test_output`, and the connected-test engine pulls
-          # that to the host before the cleanup uninstalls the packages (the same channel the
-          # benchmark's own profile fragments arrive through). Post-run adb could never see the
-          # report (the uninstall wipes /sdcard/Android/data), and a device-side shell copy from the
-          # test process proved unreliable, so no adb fetch is attempted here at all.
-          #
-          # Logcat is streamed to the report dir for the whole collection, not dumped afterwards: when
-          # the AVD dies mid-run - the failure mode this workflow actually sees - a post-run dump finds
-          # no device and captures nothing, while a stream keeps every line up to the death, including
-          # the generator's per-leg `journey ...` trail. The post-run dump stays as a fallback for a
-          # device that never streamed.
-          #
-          # A sampler in the script records host memory and the top RSS consumers in the report dir
-          # every 15 s: the flake kills the emulator process on the host with no guest-side trace,
-          # and this is the run's only record of how close the host was to its limit when it happens.
-          #
-          # Gradle can return BUILD SUCCESSFUL with 0 tests when the device test fails before
-          # running (e.g. the APK never installs), and the baseline-profile plugin then deletes the
-          # source profile files it failed to regenerate. Check the produced files explicitly so a
-          # silent no-op fails this attempt (and triggers the retry) instead of reaching the commit
-          # step.
-          script: |
-            mkdir -p build/reports/baseline-profile; ( while true; do date -u +%H:%M:%S; free -m | head -2; ps -eo rss,comm --sort=-rss | head -8; sleep 15; done ) > build/reports/baseline-profile/host-memory.txt 2>&1 & MON_PID=$!; stdbuf -oL -eL adb logcat -b all -v threadtime > build/reports/baseline-profile/logcat.txt 2>&1 & LOG_PID=$!; ./gradlew :app:generateBaselineProfile -Pabi.app.list=${PROFILE_ABI} -Pstartup.gate.enabled=false -Prelease.signing.required=false -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseG1GC -XX:+ParallelRefProcEnabled -Dfile.encoding=UTF-8" --no-daemon; rc=$?; if [ $rc -eq 0 ]; then for p in baseline-prof.txt startup-prof.txt; do found=0; for d in app/src/main/baselineProfiles app/src/main/generated/baselineProfiles app/src/release/baselineProfiles; do [ -s "$d/$p" ] && found=1; done; if [ $found -ne 1 ]; then echo "::error::Gradle succeeded but produced no $p"; rc=1; fi; done; fi; kill "$LOG_PID" "$MON_PID" >/dev/null 2>&1 || true; sleep 1; if [ ! -s build/reports/baseline-profile/logcat.txt ]; then timeout 60 adb logcat -b all -d > build/reports/baseline-profile/logcat.txt || true; fi; exit $rc
+        # The collection script creates a fresh AVD (4G RAM, 1G app heap, 4 cores, an 8G /data
+        # partition, SwiftShader, no cameras or audio), boots it headless with the Android CLI,
+        # streams logcat and host-memory samples into build/reports/baseline-profile, runs
+        # :app:generateBaselineProfile with a 4G Gradle heap, verifies both profile files were
+        # produced, and stops the emulator again.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/run-baseline-profile-collection.sh
 
       - name: Generate baseline profile (retry)
         id: generate_retry
@@ -350,36 +306,20 @@ jobs:
         # This condition keys off the raw `outcome`, not `failure()`: the first attempt carries
         # `continue-on-error`, so the job state it leaves behind is success.
         #
-        # This step was removed once before because the then-current teardown (`pkill -f "adb
-        # logcat"`) killed the step's own shell - its command line contains that pattern - and made
-        # a successful first attempt look failed, so the retry fired and burned a second run. The
-        # teardown now kills the stream by PID, so this step only runs on a real first-attempt
-        # failure. Thanks to the pre-build above, the retry skips straight to installing and running.
-        #
-        # Keep this `with:` block in sync with the primary step above (YAML anchors under `with:`
-        # are rejected by actionlint, so the configuration is duplicated on purpose).
+        # The collection script kills its background streams by PID and stops the emulator in an
+        # EXIT trap, so a successful first attempt cannot be mistaken for a teardown failure (an
+        # earlier `pkill -f "adb logcat"` teardown once killed the step's own shell). Thanks to the
+        # pre-build above, the retry skips straight to installing and running.
         if: steps.generate.outcome == 'failure'
-        uses: ReactiveCircus/android-emulator-runner@v2.38.0
-        with:
-          api-level: ${{ env.EMULATOR_API_LEVEL }}
-          arch: x86_64
-          target: google_apis
-          cores: 4
-          ram-size: 4096M
-          heap-size: 1024M
-          disk-size: 8G
-          disable-animations: true
-          emulator-options: >-
-            -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-            -camera-back none -no-snapshot
-          script: |
-            mkdir -p build/reports/baseline-profile; ( while true; do date -u +%H:%M:%S; free -m | head -2; ps -eo rss,comm --sort=-rss | head -8; sleep 15; done ) > build/reports/baseline-profile/host-memory.txt 2>&1 & MON_PID=$!; stdbuf -oL -eL adb logcat -b all -v threadtime > build/reports/baseline-profile/logcat.txt 2>&1 & LOG_PID=$!; ./gradlew :app:generateBaselineProfile -Pabi.app.list=${PROFILE_ABI} -Pstartup.gate.enabled=false -Prelease.signing.required=false -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseG1GC -XX:+ParallelRefProcEnabled -Dfile.encoding=UTF-8" --no-daemon; rc=$?; if [ $rc -eq 0 ]; then for p in baseline-prof.txt startup-prof.txt; do found=0; for d in app/src/main/baselineProfiles app/src/main/generated/baselineProfiles app/src/release/baselineProfiles; do [ -s "$d/$p" ] && found=1; done; if [ $found -ne 1 ]; then echo "::error::Gradle succeeded but produced no $p"; rc=1; fi; done; fi; kill "$LOG_PID" "$MON_PID" >/dev/null 2>&1 || true; sleep 1; if [ ! -s build/reports/baseline-profile/logcat.txt ]; then timeout 60 adb logcat -b all -d > build/reports/baseline-profile/logcat.txt || true; fi; exit $rc
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/run-baseline-profile-collection.sh
 
       - name: Capture host diagnostics
         # The flake kills the emulator process on the host with no guest-side trace. This keeps the
-        # evidence that can say why: the kernel log (an OOM kill shows up there), any emulator crash
-        # report, and a final memory snapshot. Runs after both attempts, on success as well, because
-        # a run that survived still tells how close to the line it came.
+        # evidence that can say why: the kernel log (an OOM kill shows up there), the Android CLI
+        # emulator log, and a final memory snapshot. Runs after both attempts, on success as well,
+        # because a run that survived still tells how close to the line it came.
         if: always()
         run: |
           set -euo pipefail
@@ -387,10 +327,11 @@ jobs:
           mkdir -p "$out"
           sudo dmesg 2>/dev/null | tail -n 80 > "$out/dmesg-tail.txt" || echo "dmesg unavailable" > "$out/dmesg-tail.txt"
           free -m >> "$out/host-memory-final.txt"
-          ls -la /tmp/android-runner/ > "$out/android-runner-listing.txt" 2>/dev/null || true
-          for f in /tmp/android-runner/emu-crash*; do
-            [ -e "$f" ] && cp -r "$f" "$out/" || true
-          done
+          android_user_home="${ANDROID_USER_HOME:-$HOME/.android}"
+          ls -la "$android_user_home/$AVD_NAME/" > "$out/emulator-listing.txt" 2>/dev/null || true
+          if [ -f "$android_user_home/$AVD_NAME/emulator.log" ]; then
+            cp "$android_user_home/$AVD_NAME/emulator.log" "$out/emulator.log"
+          fi
           echo "host diagnostics captured"
 
       - name: Fetch journey report
