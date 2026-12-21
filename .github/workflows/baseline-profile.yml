@@ -96,6 +96,41 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6.3.0
 
+      - name: Update Android command-line tools
+        # The ubuntu-24.04 runner image ships Command-line Tools 12.0, whose avdmanager cannot
+        # parse Major.Minor package versions (`system-images;android-37.0;...`): it writes
+        # `target=android-0` into the AVD's config.ini instead of `target=android-37.0`, which makes
+        # the emulator skip Vulkan/GLDirectMem setup. SurfaceFlinger then aborts in
+        # RegionSamplingThread with `Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma`
+        # (actions/runner-images#14484). Parsing was fixed in 20.0. sdkmanager refuses to overwrite
+        # the preinstalled `latest` directory and installs beside it as `latest-2`, so swap that
+        # copy into `latest` before the emulator action calls avdmanager.
+        run: |
+          set -euo pipefail
+          tools_root="$ANDROID_SDK_ROOT/cmdline-tools"
+          sdkmanager="$tools_root/latest/bin/sdkmanager"
+          rm -rf "$tools_root/latest-2"
+          yes 2>/dev/null | "$sdkmanager" --install "cmdline-tools;latest" >/tmp/cmdline-tools-install.log 2>&1 || true
+          if [ -f "$tools_root/latest-2/source.properties" ]; then
+            rm -rf "$tools_root/latest"
+            mv "$tools_root/latest-2" "$tools_root/latest"
+          fi
+          version="$(sed -n 's/^Pkg\.Revision=//p' "$tools_root/latest/source.properties" | tail -n 1)"
+          major="${version%%.*}"
+          echo "Android command-line tools: ${version:-unknown}"
+          case "$major" in
+            ''|*[!0-9]*)
+              tail -n 40 /tmp/cmdline-tools-install.log >&2 || true
+              echo "::error::Could not determine the Android command-line tools version"
+              exit 1
+              ;;
+          esac
+          if [ "$major" -lt 20 ]; then
+            tail -n 40 /tmp/cmdline-tools-install.log >&2 || true
+            echo "::error::Android command-line tools ${version} do not support Major.Minor SDK packages"
+            exit 1
+          fi
+
       - name: Install NDK & build-tools
         run: |
           set -euo pipefail
