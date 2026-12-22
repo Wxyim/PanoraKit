@@ -11,6 +11,9 @@ immediately after the upstream mihomo checkout is refreshed.
   rejected and reject-drop flows while their sockets are still available. It adds
   a forced package-owner lookup for unresolved flows so a cached UID miss does
   not prevent another attempt.
+- `0003-system-dns-fallback.patch` aligns the built-in `system://` fallback DNS
+  servers with the app defaults: `223.5.5.5` and `119.29.29.29` instead of
+  `114.114.114.114` and `8.8.8.8`.
 
 Keep patches small and add a regression test alongside the upstream code when
 possible. A failed `git apply` must stop the sync/build rather than silently

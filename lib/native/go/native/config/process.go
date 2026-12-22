@@ -22,6 +22,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/dlclark/regexp2"
 
@@ -84,19 +85,33 @@ func patchDns(cfg *config.RawConfig, _ string) error {
 	}
 
 	if cfg.ClashForAndroid.AppendSystemDNS {
-		hasSystem := false
-		for _, server := range cfg.DNS.NameServer {
-			if server == "system://" {
-				hasSystem = true
-				break
-			}
+		cfg.DNS.NameServer = appendSystemDNSServer(cfg.DNS.NameServer)
+		if len(cfg.DNS.ProxyServerNameserver) > 0 {
+			cfg.DNS.ProxyServerNameserver =
+				appendSystemDNSServer(cfg.DNS.ProxyServerNameserver)
 		}
-		if !hasSystem {
-			cfg.DNS.NameServer = append(cfg.DNS.NameServer, "system://")
+		if len(cfg.DNS.DirectNameServer) > 0 {
+			cfg.DNS.DirectNameServer = appendSystemDNSServer(cfg.DNS.DirectNameServer)
 		}
 	}
 
 	return nil
+}
+
+func appendSystemDNSServer(servers []string) []string {
+	for _, server := range servers {
+		if isSystemDNSServer(server) {
+			return servers
+		}
+	}
+	return append(servers, "system://")
+}
+
+func isSystemDNSServer(server string) bool {
+	server = strings.TrimSpace(server)
+	return server == "system" ||
+		strings.HasPrefix(server, "system://") ||
+		server == "dhcp://system"
 }
 
 func patchTun(cfg *config.RawConfig, _ string) error {

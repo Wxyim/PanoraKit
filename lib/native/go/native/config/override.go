@@ -101,6 +101,10 @@ func CompileOverride(requestJSON string, writeOutput bool) string {
 		}
 	}
 
+	// Append system DNS after overrides are applied so the App override toggle
+	// and override-supplied DNS lists are handled consistently.
+	applyAppendSystemDNS(root)
+
 	// Marshal back to YAML
 	finalYamlBytes, err := yaml.Marshal(root)
 	if err != nil {
@@ -135,14 +139,6 @@ func patchStaticRuntime(root map[string]interface{}, profileDir string) {
 	profile["store-selected"] = false
 	profile["store-fake-ip"] = true
 
-	// Check append-system-dns from clash-for-android
-	appendSystemDNS := false
-	if cfa, ok := root["clash-for-android"].(map[string]interface{}); ok {
-		if v, ok := cfa["append-system-dns"].(bool); ok {
-			appendSystemDNS = v
-		}
-	}
-
 	// Patch DNS if not enabled
 	dnsEnabled := false
 	if dns, ok := root["dns"].(map[string]interface{}); ok {
@@ -161,29 +157,6 @@ func patchStaticRuntime(root map[string]interface{}, profileDir string) {
 		dns["fake-ip-filter"] = toInterfaceSlice(defaultFakeIPFilter)
 		cfa := ensureMapField(root, "clash-for-android")
 		cfa["append-system-dns"] = true
-		appendSystemDNS = true
-	}
-
-	// Re-check append-system-dns (may have been set by the block above)
-	if cfa, ok := root["clash-for-android"].(map[string]interface{}); ok {
-		if v, ok := cfa["append-system-dns"].(bool); ok && v {
-			appendSystemDNS = true
-		}
-	}
-
-	if appendSystemDNS {
-		dns := ensureMapField(root, "dns")
-		nameservers := ensureSliceField(dns, "nameserver")
-		hasSystem := false
-		for _, ns := range nameservers {
-			if s, ok := ns.(string); ok && s == "system://" {
-				hasSystem = true
-				break
-			}
-		}
-		if !hasSystem {
-			dns["nameserver"] = append(nameservers, "system://")
-		}
 	}
 
 	// Patch TUN
@@ -197,6 +170,49 @@ func patchStaticRuntime(root map[string]interface{}, profileDir string) {
 
 	// Patch providers — normalize paths
 	overridePatchProviders(root, profileDir)
+}
+
+func applyAppendSystemDNS(root map[string]interface{}) {
+	cfa, ok := root["clash-for-android"].(map[string]interface{})
+	if !ok {
+		return
+	}
+	enabled, _ := cfa["append-system-dns"].(bool)
+	if !enabled {
+		return
+	}
+	dns, ok := root["dns"].(map[string]interface{})
+	if !ok {
+		return
+	}
+
+	nameservers := ensureSliceField(dns, "nameserver")
+	if !containsSystemDNSServer(nameservers) {
+		dns["nameserver"] = append(nameservers, "system://")
+	}
+	appendSystemDNSToNonEmptyList(dns, "proxy-server-nameserver")
+	appendSystemDNSToNonEmptyList(dns, "direct-nameserver")
+}
+
+func appendSystemDNSToNonEmptyList(dns map[string]interface{}, key string) {
+	raw, ok := dns[key]
+	if !ok {
+		return
+	}
+	servers, ok := raw.([]interface{})
+	if !ok || len(servers) == 0 || containsSystemDNSServer(servers) {
+		return
+	}
+	dns[key] = append(servers, "system://")
+}
+
+func containsSystemDNSServer(servers []interface{}) bool {
+	for _, server := range servers {
+		if value, ok := server.(string); ok && isSystemDNSServer(value) {
+			return true
+		}
+	}
+	return false
 }
 
 func overridePatchListeners(root map[string]interface{}) {

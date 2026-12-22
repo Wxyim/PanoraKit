@@ -166,6 +166,224 @@ rules:
 	assertProviderPathEquals(t, localRuleProvider, providerPath(profileDir, "ruleset/Bing.yaml"))
 }
 
+func TestCompileOverrideAppendsSystemDNSToConfiguredResolverLists(t *testing.T) {
+	tmpDir := t.TempDir()
+	profileDir := filepath.Join(tmpDir, "profile")
+	if err := os.MkdirAll(profileDir, 0700); err != nil {
+		t.Fatalf("mkdir profile dir: %v", err)
+	}
+
+	profilePath := filepath.Join(profileDir, "config.yaml")
+	outputPath := filepath.Join(profileDir, "runtime.yaml")
+	source := `dns:
+  enable: true
+  nameserver:
+    - 223.5.5.5
+  proxy-server-nameserver:
+    - 119.29.29.29
+  direct-nameserver:
+    - 223.5.5.5
+clash-for-android:
+  append-system-dns: true
+proxies:
+  - name: test
+    type: ss
+    server: example.com
+    port: 443
+    cipher: aes-128-gcm
+    password: password
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies:
+      - test
+rules:
+  - MATCH,PROXY
+`
+	if err := os.WriteFile(profilePath, []byte(source), 0600); err != nil {
+		t.Fatalf("write profile: %v", err)
+	}
+
+	result := compileOverrideForTest(t, profileDir, profilePath, outputPath, nil)
+	dns := requireMap(t, result, "dns")
+	for _, key := range []string{"nameserver", "proxy-server-nameserver", "direct-nameserver"} {
+		servers := requireSlice(t, dns, key)
+		if !containsString(servers, "system://") {
+			t.Fatalf("dns.%s missing system://: %#v", key, servers)
+		}
+		if strings.Count(strings.Join(toStrings(servers), ","), "system://") != 1 {
+			t.Fatalf("dns.%s has duplicate system://: %#v", key, servers)
+		}
+	}
+}
+
+func TestCompileOverrideAppliesAppendSystemDNSFromOverride(t *testing.T) {
+	tmpDir := t.TempDir()
+	profileDir := filepath.Join(tmpDir, "profile")
+	if err := os.MkdirAll(profileDir, 0700); err != nil {
+		t.Fatalf("mkdir profile dir: %v", err)
+	}
+
+	profilePath := filepath.Join(profileDir, "config.yaml")
+	outputPath := filepath.Join(profileDir, "runtime.yaml")
+	source := `dns:
+  enable: true
+  nameserver:
+    - 223.5.5.5
+  proxy-server-nameserver:
+    - 119.29.29.29
+  direct-nameserver: []
+proxies:
+  - name: test
+    type: ss
+    server: example.com
+    port: 443
+    cipher: aes-128-gcm
+    password: password
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies:
+      - test
+rules:
+  - MATCH,PROXY
+`
+	if err := os.WriteFile(profilePath, []byte(source), 0600); err != nil {
+		t.Fatalf("write profile: %v", err)
+	}
+	overridePath := filepath.Join(tmpDir, "override.json")
+	if err := os.WriteFile(
+		overridePath,
+		[]byte(`{"clash-for-android":{"append-system-dns":true}}`),
+		0600,
+	); err != nil {
+		t.Fatalf("write override: %v", err)
+	}
+
+	result := compileOverrideForTest(
+		t,
+		profileDir,
+		profilePath,
+		outputPath,
+		[]string{overridePath},
+	)
+	dns := requireMap(t, result, "dns")
+	if servers := requireSlice(t, dns, "nameserver"); !containsString(servers, "system://") {
+		t.Fatalf("dns.nameserver missing system://: %#v", servers)
+	}
+	if servers := requireSlice(t, dns, "proxy-server-nameserver"); !containsString(servers, "system://") {
+		t.Fatalf("dns.proxy-server-nameserver missing system://: %#v", servers)
+	}
+	if servers := requireSlice(t, dns, "direct-nameserver"); len(servers) != 0 {
+		t.Fatalf("empty direct-nameserver should stay empty: %#v", servers)
+	}
+}
+
+func TestCompileOverrideDoesNotDuplicateSystemDNSAliases(t *testing.T) {
+	tmpDir := t.TempDir()
+	profileDir := filepath.Join(tmpDir, "profile")
+	if err := os.MkdirAll(profileDir, 0700); err != nil {
+		t.Fatalf("mkdir profile dir: %v", err)
+	}
+
+	profilePath := filepath.Join(profileDir, "config.yaml")
+	outputPath := filepath.Join(profileDir, "runtime.yaml")
+	source := `dns:
+  enable: true
+  nameserver:
+    - system
+  proxy-server-nameserver:
+    - system://
+  direct-nameserver:
+    - dhcp://system
+clash-for-android:
+  append-system-dns: true
+proxies:
+  - name: test
+    type: ss
+    server: example.com
+    port: 443
+    cipher: aes-128-gcm
+    password: password
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies:
+      - test
+rules:
+  - MATCH,PROXY
+`
+	if err := os.WriteFile(profilePath, []byte(source), 0600); err != nil {
+		t.Fatalf("write profile: %v", err)
+	}
+
+	result := compileOverrideForTest(t, profileDir, profilePath, outputPath, nil)
+	dns := requireMap(t, result, "dns")
+	if servers := requireSlice(t, dns, "nameserver"); len(servers) != 1 || servers[0] != "system" {
+		t.Fatalf("dns.nameserver = %#v, want [system]", servers)
+	}
+	if servers := requireSlice(t, dns, "proxy-server-nameserver"); len(servers) != 1 ||
+		servers[0] != "system://" {
+		t.Fatalf("dns.proxy-server-nameserver = %#v, want [system://]", servers)
+	}
+	if servers := requireSlice(t, dns, "direct-nameserver"); len(servers) != 1 ||
+		servers[0] != "dhcp://system" {
+		t.Fatalf("dns.direct-nameserver = %#v, want [dhcp://system]", servers)
+	}
+}
+
+func compileOverrideForTest(
+	t *testing.T,
+	profileDir string,
+	profilePath string,
+	outputPath string,
+	overridePaths []string,
+) map[string]interface{} {
+	t.Helper()
+	request := CompileRequest{
+		ProfileUUID:   "test-profile",
+		ProfileDir:    profileDir,
+		ProfilePath:   profilePath,
+		OverridePaths: overridePaths,
+		OutputPath:    outputPath,
+	}
+	requestJSON, err := json.Marshal(request)
+	if err != nil {
+		t.Fatalf("marshal request: %v", err)
+	}
+	resultJSON := CompileOverride(string(requestJSON), true)
+	var result CompileResult
+	if err := json.Unmarshal([]byte(resultJSON), &result); err != nil {
+		t.Fatalf("decode result %s: %v", resultJSON, err)
+	}
+	if !result.Success {
+		message := ""
+		if result.Error != nil {
+			message = *result.Error
+		}
+		t.Fatalf("compile failed: %s", message)
+	}
+	runtimeBytes, err := os.ReadFile(outputPath)
+	if err != nil {
+		t.Fatalf("read runtime yaml: %v", err)
+	}
+	var root map[string]interface{}
+	if err := yaml.Unmarshal(runtimeBytes, &root); err != nil {
+		t.Fatalf("parse runtime yaml: %v", err)
+	}
+	return root
+}
+
+func toStrings(values []interface{}) []string {
+	result := make([]string, 0, len(values))
+	for _, value := range values {
+		if str, ok := value.(string); ok {
+			result = append(result, str)
+		}
+	}
+	return result
+}
+
 func requireMap(t *testing.T, root map[string]interface{}, key string) map[string]interface{} {
 	t.Helper()
 	value, ok := root[key].(map[string]interface{})

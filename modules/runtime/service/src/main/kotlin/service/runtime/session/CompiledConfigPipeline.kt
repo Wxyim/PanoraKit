@@ -50,6 +50,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 
+// Bump when native static runtime patching or app-provided config defaults change,
+// so cached runtime.yaml files are rebuilt after an app update.
+private const val RUNTIME_COMPILE_REVISION = 2
+
 class CompiledConfigPipeline(private val context: Context) {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -287,6 +291,7 @@ class CompiledConfigPipeline(private val context: Context) {
      */
     fun runtimeInputFingerprint(spec: RuntimeSpec): String {
         val digest = MessageDigest.getInstance("SHA-256")
+        digest.update("runtime-compile-rev-$RUNTIME_COMPILE_REVISION".toByteArray())
         digest.update(spec.profileUuid.toByteArray())
         digest.update(File(spec.profileDir).resolve("config.yaml").readBytes())
         spec.overridePaths.forEach { path ->

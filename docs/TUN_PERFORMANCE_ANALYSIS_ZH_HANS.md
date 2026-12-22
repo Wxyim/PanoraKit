@@ -136,7 +136,7 @@ tunnel.Tunnel 入站处理（tunnel/tunnel.go）
 ### 3.3 DNS 链路
 
 - 默认 `enhanced-mode=fake-ip`（`28.0.0.0/8`，`store-fake-ip=true`），
-  nameserver 为 `223.5.5.5 / 119.29.29.29 / 8.8.4.4 / 1.0.0.1` 并追加 `system://`。
+  nameserver 为 `223.5.5.5 / 119.29.29.29` 并追加 `system://`。
 - DNS 劫持：`dnsHijacking=true`（默认）时 Go 侧收到 `dns="0.0.0.0"`，劫持**所有**目的 `:53`；
   关闭时只劫持 portal `172.19.0.2:53`（及 IPv6）。`VpnService.Builder.addDnsServer` 把 172.19.0.2 推给应用。
 - sing-tun 对 TUN DNS 地址做了 `AddSystemDnsBlacklist`，避免 `system://` 解析回环（`listener/sing_tun/server.go`）。
