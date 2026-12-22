@@ -279,7 +279,7 @@ private fun OverrideSelectionInputDialog(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            TextField(
+            MiuixEditTextField(
                 value = inputValue,
                 onValueChange = {
                     inputValue = it

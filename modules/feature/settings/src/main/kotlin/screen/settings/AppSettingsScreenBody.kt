@@ -37,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.nomadboxlab.monadbox.common.util.AppIconHelper
@@ -67,7 +66,6 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -117,14 +115,8 @@ fun AppSettingsScreenBody(navigator: DestinationsNavigator) {
     val showCleanupThresholdDialog = rememberSaveable { mutableStateOf(false) }
     val showCleanupIntervalDialog = rememberSaveable { mutableStateOf(false) }
 
-    val customUserAgentTextFieldState =
-        rememberSaveable(stateSaver = TextFieldValue.Saver) {
-            mutableStateOf(TextFieldValue(customUserAgent))
-        }
-    val externalIpLookupUrlTextFieldState =
-        rememberSaveable(stateSaver = TextFieldValue.Saver) {
-            mutableStateOf(TextFieldValue(externalIpLookupUrl))
-        }
+    val customUserAgentTextFieldState = rememberSaveable { mutableStateOf(customUserAgent) }
+    val externalIpLookupUrlTextFieldState = rememberSaveable { mutableStateOf(externalIpLookupUrl) }
     var cleanupThresholdText by
         rememberSaveable(cleanupThresholdMb) { mutableStateOf(cleanupThresholdMb.toString()) }
     var cleanupIntervalText by
@@ -259,13 +251,11 @@ fun AppSettingsScreenBody(navigator: DestinationsNavigator) {
                             onAutoStartLogRecordingChange =
                                 viewModel::onAutoStartLogRecordingChange,
                             onEditCustomUserAgent = {
-                                customUserAgentTextFieldState.value =
-                                    TextFieldValue(customUserAgent)
+                                customUserAgentTextFieldState.value = customUserAgent
                                 showEditCustomUserAgentDialog.value = true
                             },
                             onEditExternalIpLookupUrl = {
-                                externalIpLookupUrlTextFieldState.value =
-                                    TextFieldValue(externalIpLookupUrl)
+                                externalIpLookupUrlTextFieldState.value = externalIpLookupUrl
                                 showEditExternalIpLookupUrlDialog.value = true
                             },
                             onCleanupAutoEnabledChange = viewModel::onCleanupAutoEnabledChange,
@@ -319,14 +309,14 @@ fun AppSettingsScreenBody(navigator: DestinationsNavigator) {
             TextEditBottomSheet(
                 show = showEditCustomUserAgentDialog,
                 title = MLang.AppSettings.EditDialog.UserAgentTitle,
-                textFieldValue = customUserAgentTextFieldState,
+                textValue = customUserAgentTextFieldState,
                 onConfirm = { viewModel.applyCustomUserAgent(it) },
             )
 
             TextEditBottomSheet(
                 show = showEditExternalIpLookupUrlDialog,
                 title = MLang.AppSettings.Network.ExternalIpLookupUrlTitle,
-                textFieldValue = externalIpLookupUrlTextFieldState,
+                textValue = externalIpLookupUrlTextFieldState,
                 onConfirm = { viewModel.applyExternalIpLookupUrl(it) },
             )
 
@@ -338,7 +328,7 @@ fun AppSettingsScreenBody(navigator: DestinationsNavigator) {
                 onDismissRequest = { showPageScaleSheet.value = false },
                 renderInRootScaffold = true,
                 content = {
-                    TextField(
+                    MiuixEditTextField(
                         modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                         value = pageScaleDialogText,
                         maxLines = 1,
@@ -391,7 +381,7 @@ fun AppSettingsScreenBody(navigator: DestinationsNavigator) {
                 onDismissRequest = { showCleanupThresholdDialog.value = false },
                 renderInRootScaffold = true,
                 content = {
-                    TextField(
+                    MiuixEditTextField(
                         modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                         value = cleanupThresholdText,
                         maxLines = 1,
@@ -429,7 +419,7 @@ fun AppSettingsScreenBody(navigator: DestinationsNavigator) {
                 onDismissRequest = { showCleanupIntervalDialog.value = false },
                 renderInRootScaffold = true,
                 content = {
-                    TextField(
+                    MiuixEditTextField(
                         modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                         value = cleanupIntervalText,
                         maxLines = 1,

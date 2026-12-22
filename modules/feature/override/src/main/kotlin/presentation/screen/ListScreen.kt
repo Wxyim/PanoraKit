@@ -65,7 +65,6 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
@@ -118,7 +117,7 @@ private fun UrlImportSheet(
         Column(
             verticalArrangement = Arrangement.spacedBy(OverrideListMetrics.SheetSectionSpacing)
         ) {
-            TextField(
+            MiuixEditTextField(
                 value = urlInput,
                 onValueChange = { urlInput = it },
                 label = MLang.Override.Import.UrlLabel,
@@ -698,13 +697,13 @@ private fun CreateConfigDialog(
         Column(
             verticalArrangement = Arrangement.spacedBy(OverrideListMetrics.SheetSectionSpacing)
         ) {
-            TextField(
+            MiuixEditTextField(
                 value = name,
                 onValueChange = { name = it },
                 label = MLang.Override.Dialog.Create.Name,
             )
 
-            TextField(
+            MiuixEditTextField(
                 value = description,
                 onValueChange = { description = it },
                 label = MLang.Override.Dialog.Create.Description,

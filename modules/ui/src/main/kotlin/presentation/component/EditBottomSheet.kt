@@ -25,19 +25,17 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.github.nomadboxlab.monadbox.presentation.icon.MonadIcons
 import com.github.nomadboxlab.monadbox.presentation.icon.monad.Check
 import dev.oom_wg.purejoy.mlang.MLang
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
 
 @Composable
 fun TextEditBottomSheet(
     show: MutableState<Boolean>,
     title: String,
-    textFieldValue: MutableState<TextFieldValue>,
+    textValue: MutableState<String>,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit = { show.value = false },
     secondaryButtonText: String = MLang.Component.Button.Cancel,
@@ -45,15 +43,15 @@ fun TextEditBottomSheet(
 ) {
     AppActionBottomSheet(show = show.value, title = title, onDismissRequest = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            TextField(
-                value = textFieldValue.value,
-                onValueChange = { textFieldValue.value = it },
+            MiuixEditTextField(
+                value = textValue.value,
+                onValueChange = { textValue.value = it },
                 modifier = Modifier.fillMaxWidth(),
             )
             DialogButtonRow(
                 onCancel = onSecondaryClick,
                 onConfirm = {
-                    onConfirm(textFieldValue.value.text)
+                    onConfirm(textValue.value)
                     show.value = false
                 },
                 cancelText = secondaryButtonText,

@@ -57,6 +57,7 @@ import com.github.nomadboxlab.monadbox.feature.meta.api.TrafficStatisticsExplore
 import com.github.nomadboxlab.monadbox.feature.meta.api.TrafficStatisticsRange
 import com.github.nomadboxlab.monadbox.feature.meta.api.toConnectionDisplayAddress
 import com.github.nomadboxlab.monadbox.presentation.component.BarChartItem
+import com.github.nomadboxlab.monadbox.presentation.component.MiuixEditTextField
 import com.github.nomadboxlab.monadbox.presentation.component.NavigationBackIcon
 import com.github.nomadboxlab.monadbox.presentation.component.ScreenLazyColumn
 import com.github.nomadboxlab.monadbox.presentation.component.TopBar
@@ -78,7 +79,6 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -396,7 +396,7 @@ private fun DetailsCard(
                 )
             }
 
-            TextField(
+            MiuixEditTextField(
                 value = searchQuery,
                 onValueChange = onSearchQueryChange,
                 label = MLang.TrafficStatistics.RecentRequests.SearchHint,

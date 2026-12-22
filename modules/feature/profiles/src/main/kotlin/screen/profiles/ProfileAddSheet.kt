@@ -55,6 +55,7 @@ import com.github.nomadboxlab.monadbox.common.util.toast
 import com.github.nomadboxlab.monadbox.presentation.component.AppActionBottomSheet
 import com.github.nomadboxlab.monadbox.presentation.component.AppBottomSheetCloseAction
 import com.github.nomadboxlab.monadbox.presentation.component.AppBottomSheetConfirmAction
+import com.github.nomadboxlab.monadbox.presentation.component.MiuixEditTextField
 import com.github.nomadboxlab.monadbox.presentation.component.appClickable
 import com.github.nomadboxlab.monadbox.presentation.icon.MonadIcons
 import com.github.nomadboxlab.monadbox.presentation.icon.monad.`Package-check`
@@ -561,7 +562,7 @@ internal fun AddProfileSheet(
                                     }
 
                                     3 -> {
-                                        TextField(
+                                        MiuixEditTextField(
                                             value = name,
                                             onValueChange = { newName ->
                                                 profilesViewModel.updateAddProfileSheet {
@@ -581,7 +582,7 @@ internal fun AddProfileSheet(
                                     }
 
                                     else -> {
-                                        TextField(
+                                        MiuixEditTextField(
                                             value = name,
                                             onValueChange = { newName ->
                                                 profilesViewModel.updateAddProfileSheet {
@@ -593,7 +594,7 @@ internal fun AddProfileSheet(
                                         )
 
                                         if (typeIndex == 0) {
-                                            TextField(
+                                            MiuixEditTextField(
                                                 value = url,
                                                 onValueChange = { newUrl ->
                                                     profilesViewModel.updateAddProfileSheet {
@@ -607,7 +608,7 @@ internal fun AddProfileSheet(
                                                 modifier = Modifier.fillMaxWidth(),
                                             )
                                         } else {
-                                            TextField(
+                                            MiuixEditTextField(
                                                 value = fileName,
                                                 onValueChange = {},
                                                 label = MLang.ProfilesPage.Input.SelectFile,

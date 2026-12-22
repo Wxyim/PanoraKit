@@ -69,6 +69,7 @@ import com.github.nomadboxlab.monadbox.presentation.component.ConfigActionMenuRo
 import com.github.nomadboxlab.monadbox.presentation.component.ConfigEntryActionOption
 import com.github.nomadboxlab.monadbox.presentation.component.DialogButtonRow
 import com.github.nomadboxlab.monadbox.presentation.component.EnumSelector
+import com.github.nomadboxlab.monadbox.presentation.component.MiuixEditTextField
 import com.github.nomadboxlab.monadbox.presentation.component.NavigationBackIcon
 import com.github.nomadboxlab.monadbox.presentation.component.ScreenLazyColumn
 import com.github.nomadboxlab.monadbox.presentation.component.SemanticTone
@@ -274,7 +275,7 @@ fun AccessControlScreenBody(navigator: DestinationsNavigator) {
                                         verticalArrangement = Arrangement.spacedBy(spacing.md),
                                     ) {
                                         Text(MLang.AccessControl.AppList.ManualAddTitle)
-                                        TextField(
+                                        MiuixEditTextField(
                                             value = uiState.manualPackageName,
                                             onValueChange = viewModel::onManualPackageNameChange,
                                             label =
@@ -725,7 +726,7 @@ private fun ExpandedSearchOverlay(
                         indication = null,
                     ) {}
         ) {
-            TextField(
+            MiuixEditTextField(
                 value = searchQuery,
                 onValueChange = onSearchQueryChange,
                 label = MLang.AccessControl.Search.Placeholder,
