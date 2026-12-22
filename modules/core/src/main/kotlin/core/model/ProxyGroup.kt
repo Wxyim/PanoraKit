@@ -35,7 +35,11 @@ data class ProxyGroup(
     val now: String,
     val hidden: Boolean = false,
     val icon: String? = null,
+    val rawType: String = "",
 ) : Parcelable {
+    val displayTypeName: String
+        get() = if (type == Proxy.Type.Unknown && rawType.isNotBlank()) rawType else type.name
+
     class SliceProxyList(data: List<Proxy>) : List<Proxy> by data, Parcelable {
         constructor(parcel: Parcel) : this(Proxy.createListFromParcelSlice(parcel, 0, 50))
 
@@ -67,6 +71,7 @@ data class ProxyGroup(
         hidden = if (parcel.dataAvail() > 0) parcel.readInt() != 0 else false,
         icon = if (parcel.dataAvail() > 0) parcel.readString() else null,
         name = if (parcel.dataAvail() > 0) parcel.readString().orEmpty() else "",
+        rawType = if (parcel.dataAvail() > 0) parcel.readString().orEmpty() else "",
     )
 
     override fun writeToParcel(parcel: Parcel, flags: Int) {
@@ -76,6 +81,7 @@ data class ProxyGroup(
         parcel.writeInt(if (hidden) 1 else 0)
         parcel.writeString(icon)
         parcel.writeString(name)
+        parcel.writeString(rawType)
     }
 
     override fun describeContents(): Int {

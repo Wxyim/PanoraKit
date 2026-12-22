@@ -45,6 +45,7 @@ type Proxy struct {
 	Title    string `json:"title"`
 	Subtitle string `json:"subtitle"`
 	Type     string `json:"type"`
+	RawType  string `json:"rawType"`
 	Delay    int    `json:"delay"`
 	Hidden   bool   `json:"hidden"`
 	Icon     string `json:"icon"`
@@ -53,6 +54,7 @@ type Proxy struct {
 type ProxyGroup struct {
 	Name    string   `json:"name,omitempty"`
 	Type    string   `json:"type"`
+	RawType string   `json:"rawType"`
 	Now     string   `json:"now"`
 	Hidden  bool     `json:"hidden"`
 	Icon    string   `json:"icon,omitempty"`
@@ -143,6 +145,7 @@ func QueryProxyGroup(name string, sortMode SortMode, uiSubtitlePattern *regexp2.
 	return &ProxyGroup{
 		Name:    name,
 		Type:    g.Type().String(),
+		RawType: g.Type().String(),
 		Now:     g.Now(),
 		Hidden:  g.Hidden(),
 		Icon:    proxyGroupIcon(g),
@@ -231,6 +234,7 @@ func convertProxies(proxies []C.Proxy, uiSubtitlePattern *regexp2.Regexp) []*Pro
 			Title:    strings.TrimSpace(title),
 			Subtitle: strings.TrimSpace(subtitle),
 			Type:     p.Type().String(),
+			RawType:  p.Type().String(),
 			Delay:    int(p.LastDelayForTestUrl(testURL)),
 			Hidden:   proxyHidden(p),
 			Icon:     proxyIcon(p),
@@ -272,6 +276,7 @@ func collectProviders(providers []provider.ProxyProvider, uiSubtitlePattern *reg
 				Title:    strings.TrimSpace(title),
 				Subtitle: strings.TrimSpace(subtitle),
 				Type:     px.Type().String(),
+				RawType:  px.Type().String(),
 				Delay:    int(px.LastDelayForTestUrl(testURL)),
 				Hidden:   proxyHidden(px),
 				Icon:     proxyIcon(px),

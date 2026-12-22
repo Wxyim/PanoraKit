@@ -235,7 +235,7 @@ fun OverrideSectionCardHeader(
                 .padding(horizontal = horizontalInset)
                 .clip(shape)
                 .background(color = containerColor, shape = shape)
-                .border(width = 0.8.dp, color = borderColor, shape = shape),
+                .border(width = 0.8.dp, color = borderColor, shape = shape)
     ) {
         Row(
             modifier =

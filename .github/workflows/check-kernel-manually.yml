@@ -211,6 +211,19 @@ jobs:
           chmod +x scripts/sync-kernel.sh
           ./scripts/sync-kernel.sh alpha
 
+      - name: Check proxy type sync
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew checkProxyTypeSync --no-daemon
+          report=build/reports/proxy-type-sync/report.txt
+          if [ -f "$report" ]; then
+            cat "$report"
+            if grep -q '^\[proxy-type-sync\] WARNINGS' "$report"; then
+              echo "::warning::mihomo proxy type drift detected; update Proxy.Type and preview type normalizers"
+            fi
+          fi
+
       - name: Read synced kernel revision
         id: kernel_revision
         run: |

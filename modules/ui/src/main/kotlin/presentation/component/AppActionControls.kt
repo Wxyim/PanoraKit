@@ -372,8 +372,7 @@ fun AppCommandButton(
         else iconContainerColor
     val resolvedBorder =
         if (borderColor == Color.Unspecified) actionStyle.borderColor else borderColor
-    val disabledVisualAlpha =
-        if (enabled) 1f else AppInteractionFeedbackDefaults.DisabledAlpha
+    val disabledVisualAlpha = if (enabled) 1f else AppInteractionFeedbackDefaults.DisabledAlpha
     val buttonContainer =
         resolvedContainer.copy(alpha = resolvedContainer.alpha * disabledVisualAlpha)
     val buttonContent = resolvedContent.copy(alpha = resolvedContent.alpha * disabledVisualAlpha)

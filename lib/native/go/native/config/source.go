@@ -57,7 +57,7 @@ func QueryProxyGroupsFromSourceYaml(
 		directTypes[name] = asString(node["type"])
 	}
 
-	groupTypes := map[string]string{}
+	groupTypes := map[string]sourceGroupInfo{}
 	for _, raw := range asStringSlice(root["proxy-groups"]) {
 		group, ok := asStringMap(raw)
 		if !ok {
@@ -67,7 +67,11 @@ func QueryProxyGroupsFromSourceYaml(
 		if name == "" {
 			continue
 		}
-		groupTypes[name] = normalizeProxyType(asString(group["type"]))
+		rawType := strings.TrimSpace(asString(group["type"]))
+		groupTypes[name] = sourceGroupInfo{
+			normalizedType: normalizeGroupType(rawType),
+			rawType:        rawType,
+		}
 	}
 
 	providers := map[string][]sourceNode{}
@@ -92,6 +96,7 @@ func QueryProxyGroupsFromSourceYaml(
 		groups = append(groups, &ProxyGroup{
 			Name:    "GLOBAL",
 			Type:    "Selector",
+			RawType: "Selector",
 			Now:     "",
 			Proxies: globalProxies,
 		})
@@ -106,13 +111,14 @@ func QueryProxyGroupsFromSourceYaml(
 		if name == "" || strings.EqualFold(name, "GLOBAL") {
 			continue
 		}
-		groupType := groupTypes[name]
-		if excludeNotSelectable && groupType != "Selector" {
+		groupInfo := groupTypes[name]
+		if excludeNotSelectable && groupInfo.normalizedType != "Selector" {
 			continue
 		}
 		groups = append(groups, &ProxyGroup{
 			Name:    name,
-			Type:    groupType,
+			Type:    groupInfo.normalizedType,
+			RawType: groupInfo.rawType,
 			Now:     asString(group["now"]),
 			Hidden:  asBool(group["hidden"]),
 			Icon:    asString(group["icon"]),
@@ -126,6 +132,11 @@ func QueryProxyGroupsFromSourceYaml(
 type sourceNode struct {
 	name    string
 	rawType string
+}
+
+type sourceGroupInfo struct {
+	normalizedType string
+	rawType        string
 }
 
 func parseSourceProviderNodes(provider map[string]any, profileDir string) []sourceNode {
@@ -174,7 +185,7 @@ func parseSourceNodes(rawNodes []any) []sourceNode {
 func buildSourceGroupProxies(
 	raw any,
 	directTypes map[string]string,
-	groupTypes map[string]string,
+	groupTypes map[string]sourceGroupInfo,
 	providers map[string][]sourceNode,
 ) []*Proxy {
 	result := make([]*Proxy, 0, 64)
@@ -197,8 +208,8 @@ func buildSourceGroupProxies(
 			}
 			continue
 		}
-		if groupType, ok := groupTypes[name]; ok {
-			result = append(result, sourceGroupProxy(name, groupType))
+		if groupInfo, ok := groupTypes[name]; ok {
+			result = append(result, sourceGroupProxy(name, groupInfo.normalizedType, groupInfo.rawType))
 			continue
 		}
 		if rawType == "" {
@@ -212,7 +223,7 @@ func buildSourceGroupProxies(
 func sourceTopLevelProxies(
 	root map[string]any,
 	directTypes map[string]string,
-	groupTypes map[string]string,
+	groupTypes map[string]sourceGroupInfo,
 ) []*Proxy {
 	result := make([]*Proxy, 0, len(directTypes)+len(groupTypes))
 	for _, raw := range asStringSlice(root["proxies"]) {
@@ -235,8 +246,8 @@ func sourceTopLevelProxies(
 		if name == "" {
 			continue
 		}
-		groupType := groupTypes[name]
-		result = append(result, sourceGroupProxy(name, groupType))
+		groupInfo := groupTypes[name]
+		result = append(result, sourceGroupProxy(name, groupInfo.normalizedType, groupInfo.rawType))
 	}
 	return result
 }
@@ -247,7 +258,7 @@ func sourceProxy(name, rawType string) *Proxy {
 	if normalized == "Unknown" {
 		// Builtin proxies (DIRECT/REJECT/...) are not listed in the proxies
 		// section, so fall back to mapping the node name itself.
-		normalized = normalizeProxyType(name)
+		normalized = normalizeBuiltinProxyName(name)
 	}
 	subtitle := normalized
 	if normalized == "Unknown" && rawType != "" {
@@ -258,32 +269,68 @@ func sourceProxy(name, rawType string) *Proxy {
 		Title:    name,
 		Subtitle: subtitle,
 		Type:     normalized,
+		RawType:  rawType,
 	}
 }
 
-func sourceGroupProxy(name, groupType string) *Proxy {
+func sourceGroupProxy(name, groupType, rawType string) *Proxy {
 	return &Proxy{
 		Name:     name,
 		Title:    name,
 		Subtitle: groupType,
 		Type:     groupType,
+		RawType:  rawType,
+	}
+}
+
+// normalizeBuiltinProxyName maps mihomo's reserved builtin proxy names to the
+// UI enum. Only these names are accepted as builtins by the core; ordinary node
+// names must not be interpreted as proxy types.
+func normalizeBuiltinProxyName(name string) string {
+	switch strings.ToUpper(strings.TrimSpace(name)) {
+	case "DIRECT":
+		return "Direct"
+	case "REJECT":
+		return "Reject"
+	case "REJECT-DROP":
+		return "RejectDrop"
+	case "COMPATIBLE":
+		return "Compatible"
+	case "PASS":
+		return "Pass"
+	case "PASS-RULE":
+		return "PassRule"
+	default:
+		return "Unknown"
+	}
+}
+
+// normalizeGroupType maps a raw clash YAML group type to the UI enum name.
+// mihomo's outboundgroup parser only accepts select/url-test/fallback/load-balance.
+func normalizeGroupType(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "select":
+		return "Selector"
+	case "url-test":
+		return "URLTest"
+	case "fallback":
+		return "Fallback"
+	case "load-balance":
+		return "LoadBalance"
+	default:
+		return "Unknown"
 	}
 }
 
 // normalizeProxyType maps a raw clash YAML type to the UI enum name used by the
-// native runtime (Proxy.Type in the Android app). Unknown types map to "Unknown".
+// native runtime (Proxy.Type in the Android app). It mirrors the node types
+// accepted by mihomo's adapter/parser.go; unknown types map to "Unknown".
 func normalizeProxyType(raw string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
 	case "direct":
 		return "Direct"
 	case "reject":
 		return "Reject"
-	case "reject-drop":
-		return "RejectDrop"
-	case "compatible":
-		return "Compatible"
-	case "pass":
-		return "Pass"
 	case "ss":
 		return "Shadowsocks"
 	case "ssr":
@@ -302,7 +349,7 @@ func normalizeProxyType(raw string) string {
 		return "Trojan"
 	case "hysteria":
 		return "Hysteria"
-	case "hysteria2", "hy2":
+	case "hysteria2":
 		return "Hysteria2"
 	case "tuic":
 		return "Tuic"
@@ -320,9 +367,11 @@ func normalizeProxyType(raw string) string {
 		return "Sudoku"
 	case "masque":
 		return "Masque"
-	case "trust-tunnel", "trusttunnel":
+	case "trusttunnel":
 		return "TrustTunnel"
-	case "shadow-quic", "shadowquic":
+	case "naive":
+		return "Naive"
+	case "shadowquic":
 		return "ShadowQuic"
 	case "openvpn":
 		return "OpenVPN"
@@ -336,18 +385,6 @@ func normalizeProxyType(raw string) string {
 		return "GostRelay"
 	case "rematch":
 		return "Rematch"
-	case "select":
-		return "Selector"
-	case "url-test":
-		return "URLTest"
-	case "fallback":
-		return "Fallback"
-	case "load-balance":
-		return "LoadBalance"
-	case "relay":
-		return "Relay"
-	case "smart":
-		return "Smart"
 	default:
 		return "Unknown"
 	}

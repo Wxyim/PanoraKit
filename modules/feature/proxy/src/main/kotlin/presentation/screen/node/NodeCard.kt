@@ -232,7 +232,7 @@ internal fun NodeCard(
             NodeLargeIcon(
                 countryCode = flagged.countryCode.takeIf { showCountryFlag },
                 proxyName = proxy.name,
-                typeName = proxy.type.name,
+                typeName = proxy.displayTypeName,
                 isSelected = isSelected,
             )
 
@@ -266,7 +266,7 @@ internal fun NodeCard(
                                 backgroundColor = primary.copy(alpha = 0.16f),
                             )
                         }
-                        NodeTagChip(label = proxy.type.name)
+                        NodeTagChip(label = proxy.displayTypeName)
                         tags.keywords.forEach { kw -> NodeTagChip(label = kw) }
                         tags.multiplier?.let { m -> if (m > 0f) NodeMultiplierChip(multiplier = m) }
                     }
@@ -404,7 +404,10 @@ private fun resolveBuiltInNodeVisual(
             )
         }
 
-        normalizedType == "PASS" || normalizedName == "PASS" -> {
+        normalizedType == "PASS" ||
+            normalizedType == "PASSRULE" ||
+            normalizedName == "PASS" ||
+            normalizedName == "PASS-RULE" -> {
             BuiltInNodeVisual(
                 icon = MonadIcons.Cancel,
                 iconTint = semanticColors.neutral.foreground,

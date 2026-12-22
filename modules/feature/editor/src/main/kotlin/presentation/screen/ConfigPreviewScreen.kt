@@ -320,15 +320,11 @@ private fun EditorCommandBar(
 ) {
     val spacing = LocalSpacing.current
     val canSave = isModified && !isSaving
-    val saveContainerColor =
-        if (canSave) MiuixTheme.colorScheme.primary else Color.Unspecified
-    val saveContentColor =
-        if (canSave) MiuixTheme.colorScheme.onPrimary else Color.Unspecified
+    val saveContainerColor = if (canSave) MiuixTheme.colorScheme.primary else Color.Unspecified
+    val saveContentColor = if (canSave) MiuixTheme.colorScheme.onPrimary else Color.Unspecified
     val saveIconContainerColor =
-        if (canSave) MiuixTheme.colorScheme.onPrimary.copy(alpha = 0.14f)
-        else Color.Unspecified
-    val saveBorderColor =
-        if (canSave) MiuixTheme.colorScheme.primary else Color.Unspecified
+        if (canSave) MiuixTheme.colorScheme.onPrimary.copy(alpha = 0.14f) else Color.Unspecified
+    val saveBorderColor = if (canSave) MiuixTheme.colorScheme.primary else Color.Unspecified
     val surfaceShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     val borderColor = MiuixTheme.colorScheme.outline.copy(alpha = 0.12f)
 

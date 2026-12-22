@@ -501,6 +501,7 @@ private fun proxyGroupsStructureHash(groups: List<ProxyGroupInfo>): Int {
     for (group in groups) {
         hash = 31 * hash + group.name.hashCode()
         hash = 31 * hash + group.type.ordinal
+        hash = 31 * hash + group.rawType.hashCode()
         hash = 31 * hash + group.now.hashCode()
         hash = 31 * hash + group.hidden.hashCode()
         hash = 31 * hash + (group.icon?.hashCode() ?: 0)
@@ -509,6 +510,7 @@ private fun proxyGroupsStructureHash(groups: List<ProxyGroupInfo>): Int {
             hash = 31 * hash + proxy.title.hashCode()
             hash = 31 * hash + proxy.subtitle.hashCode()
             hash = 31 * hash + proxy.type.ordinal
+            hash = 31 * hash + proxy.rawType.hashCode()
             hash = 31 * hash + proxy.hidden.hashCode()
             hash = 31 * hash + (proxy.icon?.hashCode() ?: 0)
         }

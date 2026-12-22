@@ -253,6 +253,7 @@ val OverrideProxyTypePresets =
     listOf(
         "direct",
         "dns",
+        "reject",
         "http",
         "socks5",
         "ss",
@@ -271,6 +272,7 @@ val OverrideProxyTypePresets =
         "ssh",
         "masque",
         "trusttunnel",
+        "naive",
         "shadowquic",
         "openvpn",
         "tailscale",
@@ -280,8 +282,7 @@ val OverrideProxyTypePresets =
         "rematch",
     )
 
-val OverrideProxyGroupTypePresets =
-    listOf("select", "url-test", "fallback", "load-balance", "relay")
+val OverrideProxyGroupTypePresets = listOf("select", "url-test", "fallback", "load-balance")
 
 private val RuleExtraSupportedTypes = setOf("IP-CIDR", "IP-CIDR6", "IP-SUFFIX", "IP-ASN", "GEOIP")
 

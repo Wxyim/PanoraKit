@@ -112,10 +112,7 @@ fun LazyListScope.OverrideEditContent(
     onEditSubRules: OpenSubRulesEditor,
 ) {
     item(key = "override-basic-info-section") {
-        OverrideCardSection(
-            title = MLang.Override.Draft.BasicInfo,
-            applyHorizontalPadding = true,
-        ) {
+        OverrideCardSection(title = MLang.Override.Draft.BasicInfo, applyHorizontalPadding = true) {
             StringInputContent(
                 title = MLang.Override.Draft.ConfigName,
                 value = name,

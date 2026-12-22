@@ -54,6 +54,8 @@ apply(from = "gradle/ui-contract-validation.gradle.kts")
 
 apply(from = "gradle/modernization-baseline.gradle.kts")
 
+apply(from = "gradle/proxy-type-sync.gradle.kts")
+
 extensions.configure(SpotlessExtension::class.java) {
     kotlin {
         target("**/*.kt")

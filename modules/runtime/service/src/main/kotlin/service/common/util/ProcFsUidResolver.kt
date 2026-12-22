@@ -29,9 +29,9 @@ import java.util.Locale
  * Fallback UID resolver that reads [procfs] when [ConnectivityManager.getConnectionOwnerUid]
  * returns -1.
  *
- * Resolution reads procfs on demand. Positive UID answers are not cached because a socket can
- * close and another app can reuse its local port immediately; a stale cache answer would be more
- * harmful than repeating the small procfs lookup.
+ * Resolution reads procfs on demand. Positive UID answers are not cached because a socket can close
+ * and another app can reuse its local port immediately; a stale cache answer would be more harmful
+ * than repeating the small procfs lookup.
  *
  * The procfs read matches a socket by its full local address first and falls back to the rows that
  * share the source port (see [resolveFromProcFs]) — an address-only match can never find the two
@@ -168,7 +168,9 @@ internal object ProcFsUidResolver {
         // Reused UDP tuples (or duplicate v4/v6 views) can otherwise make the first procfs row
         // determine the owner, including incorrectly turning an app connection into UID 0.
         if (exactAmbiguous) return -1
-        exactUid?.let { return it }
+        exactUid?.let {
+            return it
+        }
         return resolvePortUid(portUid, portSystem, ambiguous)
     }
 
@@ -318,5 +320,4 @@ internal object ProcFsUidResolver {
             }
             .getOrNull()
     }
-
 }

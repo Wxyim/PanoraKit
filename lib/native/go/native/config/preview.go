@@ -37,6 +37,7 @@ type Proxy struct {
 	Title    string `json:"title"`
 	Subtitle string `json:"subtitle"`
 	Type     string `json:"type"`
+	RawType  string `json:"rawType"`
 	Delay    int    `json:"delay"`
 	Hidden   bool   `json:"hidden"`
 	Icon     string `json:"icon"`
@@ -46,6 +47,7 @@ type Proxy struct {
 type ProxyGroup struct {
 	Name    string   `json:"name"`
 	Type    string   `json:"type"`
+	RawType string   `json:"rawType"`
 	Now     string   `json:"now"`
 	Hidden  bool     `json:"hidden"`
 	Icon    string   `json:"icon"`
@@ -81,6 +83,7 @@ func buildProxyGroupsFromParsed(
 		result = append(result, &ProxyGroup{
 			Name:    name,
 			Type:    proxy.Type().String(),
+			RawType: proxy.Type().String(),
 			Now:     group.Now(),
 			Hidden:  group.Hidden(),
 			Icon:    group.Icon(),
@@ -133,6 +136,7 @@ func buildPreviewProxy(
 		Title:    strings.TrimSpace(title),
 		Subtitle: strings.TrimSpace(subtitle),
 		Type:     proxy.Type().String(),
+		RawType:  proxy.Type().String(),
 		Delay:    int(proxy.LastDelayForTestUrl(getPreviewTestURL(proxy))),
 		Hidden:   hidden,
 		Icon:     strings.TrimSpace(icon),

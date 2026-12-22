@@ -235,6 +235,29 @@ proxy-groups:
 	}
 }
 
+func TestQueryProxyGroupsFromSourceYamlNaiveType(t *testing.T) {
+	groups, err := QueryProxyGroupsFromSourceYaml(`
+proxies:
+  - name: NV-01
+    type: naive
+proxy-groups:
+  - name: MANUAL
+    type: select
+    proxies:
+      - NV-01
+`, "", false, false)
+	if err != nil {
+		t.Fatalf("query source groups: %v", err)
+	}
+	if len(groups) != 1 || len(groups[0].Proxies) != 1 {
+		t.Fatalf("unexpected groups: %#v", groups)
+	}
+	proxy := groups[0].Proxies[0]
+	if proxy.Name != "NV-01" || proxy.Type != "Naive" || proxy.RawType != "naive" {
+		t.Fatalf("proxy = %q/%q/%q, want NV-01/Naive/naive", proxy.Name, proxy.Type, proxy.RawType)
+	}
+}
+
 func TestQueryProxyGroupsFromSourceYamlNewProtocolTypes(t *testing.T) {
 	groups, err := QueryProxyGroupsFromSourceYaml(`
 proxies:
@@ -282,6 +305,129 @@ proxy-groups:
 	for _, proxy := range proxies {
 		if proxy.Type != want[proxy.Name] {
 			t.Fatalf("proxy %q type = %q, want %q", proxy.Name, proxy.Type, want[proxy.Name])
+		}
+	}
+}
+
+func TestQueryProxyGroupsFromSourceYamlBuiltinTypes(t *testing.T) {
+	groups, err := QueryProxyGroupsFromSourceYaml(`
+proxy-groups:
+  - name: MANUAL
+    type: select
+    proxies:
+      - DIRECT
+      - REJECT
+      - REJECT-DROP
+      - COMPATIBLE
+      - PASS
+      - PASS-RULE
+`, "", false, false)
+	if err != nil {
+		t.Fatalf("query source groups: %v", err)
+	}
+	if len(groups) != 1 {
+		t.Fatalf("group count = %d, want 1", len(groups))
+	}
+	proxies := groups[0].Proxies
+	if len(proxies) != 6 {
+		t.Fatalf("group proxies = %d, want 6", len(proxies))
+	}
+	want := []string{"Direct", "Reject", "RejectDrop", "Compatible", "Pass", "PassRule"}
+	for i, proxy := range proxies {
+		if proxy.Type != want[i] {
+			t.Fatalf("proxies[%d] type = %q, want %q", i, proxy.Type, want[i])
+		}
+	}
+}
+
+func TestQueryProxyGroupsFromSourceYamlUnknownTypeKeepsRawType(t *testing.T) {
+	groups, err := QueryProxyGroupsFromSourceYaml(`
+proxies:
+  - name: FUTURE-01
+    type: future-proto
+proxy-groups:
+  - name: MANUAL
+    type: future-group
+    proxies:
+      - FUTURE-01
+`, "", false, false)
+	if err != nil {
+		t.Fatalf("query source groups: %v", err)
+	}
+	if len(groups) != 1 {
+		t.Fatalf("group count = %d, want 1", len(groups))
+	}
+	group := groups[0]
+	if group.Type != "Unknown" || group.RawType != "future-group" {
+		t.Fatalf("group type/rawType = %q/%q, want Unknown/future-group", group.Type, group.RawType)
+	}
+	proxy := group.Proxies[0]
+	if proxy.Type != "Unknown" || proxy.RawType != "future-proto" {
+		t.Fatalf("proxy type/rawType = %q/%q, want Unknown/future-proto", proxy.Type, proxy.RawType)
+	}
+}
+
+func TestProxyTypeNormalizersCoverAllCoreTypes(t *testing.T) {
+	nodeTypes := map[string]string{
+		"anytls":      "AnyTLS",
+		"direct":      "Direct",
+		"dns":         "Dns",
+		"easytier":    "EasyTier",
+		"gost-relay":  "GostRelay",
+		"http":        "Http",
+		"hysteria":    "Hysteria",
+		"hysteria2":   "Hysteria2",
+		"masque":      "Masque",
+		"mieru":       "Mieru",
+		"naive":       "Naive",
+		"openvpn":     "OpenVPN",
+		"reject":      "Reject",
+		"rematch":     "Rematch",
+		"shadowquic":  "ShadowQuic",
+		"snell":       "Snell",
+		"socks5":      "Socks5",
+		"ss":          "Shadowsocks",
+		"ssh":         "Ssh",
+		"ssr":         "ShadowsocksR",
+		"sudoku":      "Sudoku",
+		"tailscale":   "Tailscale",
+		"trojan":      "Trojan",
+		"trusttunnel": "TrustTunnel",
+		"tuic":        "Tuic",
+		"vless":       "Vless",
+		"vmess":       "Vmess",
+		"wireguard":   "WireGuard",
+		"zerotier":    "ZeroTier",
+	}
+	for raw, want := range nodeTypes {
+		if got := normalizeProxyType(raw); got != want {
+			t.Errorf("normalizeProxyType(%q) = %q, want %q", raw, got, want)
+		}
+	}
+
+	groupTypes := map[string]string{
+		"select":       "Selector",
+		"url-test":     "URLTest",
+		"fallback":     "Fallback",
+		"load-balance": "LoadBalance",
+	}
+	for raw, want := range groupTypes {
+		if got := normalizeGroupType(raw); got != want {
+			t.Errorf("normalizeGroupType(%q) = %q, want %q", raw, got, want)
+		}
+	}
+
+	builtinTypes := map[string]string{
+		"DIRECT":      "Direct",
+		"REJECT":      "Reject",
+		"REJECT-DROP": "RejectDrop",
+		"COMPATIBLE":  "Compatible",
+		"PASS":        "Pass",
+		"PASS-RULE":   "PassRule",
+	}
+	for name, want := range builtinTypes {
+		if got := normalizeBuiltinProxyName(name); got != want {
+			t.Errorf("normalizeBuiltinProxyName(%q) = %q, want %q", name, got, want)
 		}
 	}
 }

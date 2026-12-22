@@ -90,6 +90,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -477,7 +478,7 @@ internal class MihomoControllerClient(private val json: Json) {
     private fun JsonElement.toProxyGroupMetadata(): ProxyGroupMetadata? {
         val obj = this as? JsonObject ?: return null
         val type = obj["type"]?.jsonPrimitive?.content ?: return null
-        val isGroup = runCatching { Proxy.Type.valueOf(type).group }.getOrDefault(false)
+        val isGroup = Proxy.Type.fromWireName(type).group || obj["all"] is JsonArray
         if (!isGroup) return null
 
         val hiddenValue = obj["hidden"]?.jsonPrimitive?.content

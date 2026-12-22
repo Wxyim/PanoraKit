@@ -506,7 +506,7 @@ private fun ProxyContent(
             }
         val groupRows =
             rememberLazyRows(items = proxyGroups, columns = groupColumns) { group ->
-                "${group.type.name}:${group.name}"
+                "${group.displayTypeName}:${group.name}"
             }
 
         ScreenLazyColumn(
@@ -1083,7 +1083,7 @@ private fun FloatingGroupHeader(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     StatusBadge(
-                        text = group.type.name,
+                        text = group.displayTypeName,
                         tone =
                             if (group.type == Proxy.Type.Selector) {
                                 SemanticTone.Brand

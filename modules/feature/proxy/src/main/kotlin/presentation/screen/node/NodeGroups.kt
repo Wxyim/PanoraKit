@@ -76,15 +76,16 @@ import top.yukonga.miuix.kmp.utils.pressable
 
 private data class GroupBadge(val label: String, val tone: SemanticTone)
 
-private fun groupBadge(type: Proxy.Type): GroupBadge =
-    when (type) {
-        Proxy.Type.Selector -> GroupBadge(label = type.name, tone = SemanticTone.Brand)
+private fun groupBadge(group: ProxyGroupInfo): GroupBadge {
+    val label = group.displayTypeName
+    return when (group.type) {
+        Proxy.Type.Selector -> GroupBadge(label = label, tone = SemanticTone.Brand)
         Proxy.Type.URLTest,
-        Proxy.Type.Fallback,
-        Proxy.Type.Smart -> GroupBadge(label = type.name, tone = SemanticTone.Info)
-        Proxy.Type.Direct -> GroupBadge(label = type.name, tone = SemanticTone.Success)
-        else -> GroupBadge(label = type.name, tone = SemanticTone.Neutral)
+        Proxy.Type.Fallback -> GroupBadge(label = label, tone = SemanticTone.Info)
+        Proxy.Type.Direct -> GroupBadge(label = label, tone = SemanticTone.Success)
+        else -> GroupBadge(label = label, tone = SemanticTone.Neutral)
     }
+}
 
 internal fun LazyListScope.nodeGroupItems(
     groups: List<ProxyGroupInfo>,
@@ -103,7 +104,7 @@ internal fun LazyListScope.nodeGroupItems(
 ) {
     items(
         items = groups,
-        key = { group -> "${group.type.name}:${group.name}" },
+        key = { group -> "${group.displayTypeName}:${group.name}" },
         contentType = { "NodeGroupCard" },
     ) { group ->
         val isExpanded = expandedGroupName == group.name
@@ -259,7 +260,7 @@ internal fun NodeGroupCard(
         remember(group.proxies, group.now) {
             group.proxies.firstOrNull { it.name == group.now }?.delay
         }
-    val badge = remember(group.type) { groupBadge(group.type) }
+    val badge = remember(group.type, group.rawType) { groupBadge(group) }
     val latencyVisual = proxyLatencyVisual(delay = currentDelay, isTesting = isDelayTesting)
     val leadingShape = RoundedCornerShape(NodeCardDefaults.LeadingContainerCornerRadius)
 
@@ -454,7 +455,7 @@ private fun RowInlineExpandedGroupPanel(
 ) {
     val panelShape =
         RoundedCornerShape(ProxyNodeGroupLayoutDefaults.InlineExpandedPanelCornerRadius)
-    val badge = remember(group.type) { groupBadge(group.type) }
+    val badge = remember(group.type, group.rawType) { groupBadge(group) }
     val currentNode = remember(group.now) { extractFlaggedName(group.now) }
     val currentNodeName =
         remember(currentNode.displayName) {
