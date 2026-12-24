@@ -101,9 +101,7 @@ fun OverrideEditRoute(navigator: DestinationsNavigator, configId: String) {
             replaceValue,
             startValue,
             endValue,
-            onReplaceChange,
-            onStartChange,
-            onEndChange ->
+            onValuesChange ->
             val values =
                 com.github.nomadboxlab.monadbox.presentation.util.OverrideListModeValues(
                     replaceValue = replaceValue,
@@ -128,9 +126,11 @@ fun OverrideEditRoute(navigator: DestinationsNavigator, configId: String) {
                     ),
                 values = values,
             ) { updatedValues ->
-                onReplaceChange(updatedValues.replaceValue)
-                onStartChange(updatedValues.startValue)
-                onEndChange(updatedValues.endValue)
+                onValuesChange(
+                    updatedValues.replaceValue,
+                    updatedValues.startValue,
+                    updatedValues.endValue,
+                )
             }
             navigator.navigate(OverrideStringListEditorRouteDestination)
         },
@@ -219,9 +219,7 @@ fun LocalProfileConfigEditRoute(navigator: DestinationsNavigator, profileUuid: S
             replaceValue,
             startValue,
             endValue,
-            onReplaceChange,
-            onStartChange,
-            onEndChange ->
+            onValuesChange ->
             val mergedValue =
                 buildList {
                         addAll(startValue.orEmpty())
@@ -247,9 +245,7 @@ fun LocalProfileConfigEditRoute(navigator: DestinationsNavigator, profileUuid: S
                 values = values,
                 semantics = OverrideEditorSemantics.LocalConfig,
             ) { updatedValues ->
-                onReplaceChange(updatedValues.replaceValue)
-                onStartChange(null)
-                onEndChange(null)
+                onValuesChange(updatedValues.replaceValue, null, null)
             }
             navigator.navigate(OverrideStringListEditorRouteDestination)
         },

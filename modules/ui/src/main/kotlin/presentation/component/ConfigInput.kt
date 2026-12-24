@@ -43,6 +43,9 @@ import dev.oom_wg.purejoy.mlang.MLang
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+typealias StringListModifierValuesChange =
+    (replaceValue: List<String>?, startValue: List<String>?, endValue: List<String>?) -> Unit
+
 typealias OpenStringListModifiersEditor =
     (
         title: String,
@@ -50,9 +53,7 @@ typealias OpenStringListModifiersEditor =
         replaceValue: List<String>?,
         startValue: List<String>?,
         endValue: List<String>?,
-        onReplaceChange: (List<String>?) -> Unit,
-        onStartChange: (List<String>?) -> Unit,
-        onEndChange: (List<String>?) -> Unit,
+        onValuesChange: StringListModifierValuesChange,
     ) -> Unit
 
 @Composable
@@ -202,9 +203,7 @@ fun StringListWithModifiersInput(
     placeholder: String = "",
     imageVector: ImageVector = MonadIcons.List,
     unsetLabel: String = MLang.Component.Selector.NotModify,
-    onReplaceChange: (List<String>?) -> Unit,
-    onStartChange: (List<String>?) -> Unit,
-    onEndChange: (List<String>?) -> Unit,
+    onValuesChange: StringListModifierValuesChange,
     onEditListGroup: OpenStringListModifiersEditor,
 ) {
     val summary =
@@ -248,16 +247,7 @@ fun StringListWithModifiersInput(
         tone = if (summary == unsetLabel) SemanticTone.Neutral else SemanticTone.Info,
         badgeTone = if (summary == unsetLabel) SemanticTone.Neutral else SemanticTone.Info,
         onClick = {
-            onEditListGroup(
-                title,
-                placeholder,
-                replaceValue,
-                startValue,
-                endValue,
-                onReplaceChange,
-                onStartChange,
-                onEndChange,
-            )
+            onEditListGroup(title, placeholder, replaceValue, startValue, endValue, onValuesChange)
         },
     )
 }

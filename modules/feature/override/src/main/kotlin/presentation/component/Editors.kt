@@ -256,9 +256,7 @@ private fun OverrideStringListWithModifiersInput(
     endValue: List<String>?,
     placeholder: String = "",
     unsetLabel: String = MLang.Component.Selector.NotModify,
-    onReplaceChange: (List<String>?) -> Unit,
-    onStartChange: (List<String>?) -> Unit,
-    onEndChange: (List<String>?) -> Unit,
+    onValuesChange: StringListModifierValuesChange,
     onEditListGroup: OpenStringListModifiersEditor,
     imageVector: ImageVector = overrideFieldIcon(title, MonadIcons.List),
 ) {
@@ -270,9 +268,7 @@ private fun OverrideStringListWithModifiersInput(
         placeholder = placeholder,
         imageVector = imageVector,
         unsetLabel = unsetLabel,
-        onReplaceChange = onReplaceChange,
-        onStartChange = onStartChange,
-        onEndChange = onEndChange,
+        onValuesChange = onValuesChange,
         onEditListGroup = onEditListGroup,
     )
 }
@@ -592,9 +588,15 @@ fun GeneralEditor(
                 startValue = config.lanAllowedIpsStart,
                 endValue = config.lanAllowedIpsEnd,
                 placeholder = "0.0.0.0/0",
-                onReplaceChange = { onConfigChange(config.copy(lanAllowedIps = it)) },
-                onStartChange = { onConfigChange(config.copy(lanAllowedIpsStart = it)) },
-                onEndChange = { onConfigChange(config.copy(lanAllowedIpsEnd = it)) },
+                onValuesChange = { replace, start, end ->
+                    onConfigChange(
+                        config.copy(
+                            lanAllowedIps = replace,
+                            lanAllowedIpsStart = start,
+                            lanAllowedIpsEnd = end,
+                        )
+                    )
+                },
                 onEditListGroup = onEditStringList,
                 unsetLabel = unsetLabel,
             )
@@ -604,9 +606,15 @@ fun GeneralEditor(
                 startValue = config.lanDisallowedIpsStart,
                 endValue = config.lanDisallowedIpsEnd,
                 placeholder = "192.168.0.3/32",
-                onReplaceChange = { onConfigChange(config.copy(lanDisallowedIps = it)) },
-                onStartChange = { onConfigChange(config.copy(lanDisallowedIpsStart = it)) },
-                onEndChange = { onConfigChange(config.copy(lanDisallowedIpsEnd = it)) },
+                onValuesChange = { replace, start, end ->
+                    onConfigChange(
+                        config.copy(
+                            lanDisallowedIps = replace,
+                            lanDisallowedIpsStart = start,
+                            lanDisallowedIpsEnd = end,
+                        )
+                    )
+                },
                 onEditListGroup = onEditStringList,
                 unsetLabel = unsetLabel,
             )
@@ -628,9 +636,15 @@ fun GeneralEditor(
                 startValue = config.authenticationStart,
                 endValue = config.authenticationEnd,
                 placeholder = "user:password",
-                onReplaceChange = { onConfigChange(config.copy(authentication = it)) },
-                onStartChange = { onConfigChange(config.copy(authenticationStart = it)) },
-                onEndChange = { onConfigChange(config.copy(authenticationEnd = it)) },
+                onValuesChange = { replace, start, end ->
+                    onConfigChange(
+                        config.copy(
+                            authentication = replace,
+                            authenticationStart = start,
+                            authenticationEnd = end,
+                        )
+                    )
+                },
                 onEditListGroup = onEditStringList,
                 unsetLabel = unsetLabel,
             )
@@ -640,9 +654,15 @@ fun GeneralEditor(
                 startValue = config.skipAuthPrefixesStart,
                 endValue = config.skipAuthPrefixesEnd,
                 placeholder = "127.0.0.1/8",
-                onReplaceChange = { onConfigChange(config.copy(skipAuthPrefixes = it)) },
-                onStartChange = { onConfigChange(config.copy(skipAuthPrefixesStart = it)) },
-                onEndChange = { onConfigChange(config.copy(skipAuthPrefixesEnd = it)) },
+                onValuesChange = { replace, start, end ->
+                    onConfigChange(
+                        config.copy(
+                            skipAuthPrefixes = replace,
+                            skipAuthPrefixesStart = start,
+                            skipAuthPrefixesEnd = end,
+                        )
+                    )
+                },
                 onEditListGroup = onEditStringList,
                 unsetLabel = unsetLabel,
             )
@@ -682,27 +702,15 @@ fun GeneralEditor(
                 startValue = config.externalControllerCors.allowOriginsStart,
                 endValue = config.externalControllerCors.allowOriginsEnd,
                 placeholder = "*",
-                onReplaceChange = {
+                onValuesChange = { replace, start, end ->
                     onConfigChange(
                         config.copy(
                             externalControllerCors =
-                                config.externalControllerCors.copy(allowOrigins = it)
-                        )
-                    )
-                },
-                onStartChange = {
-                    onConfigChange(
-                        config.copy(
-                            externalControllerCors =
-                                config.externalControllerCors.copy(allowOriginsStart = it)
-                        )
-                    )
-                },
-                onEndChange = {
-                    onConfigChange(
-                        config.copy(
-                            externalControllerCors =
-                                config.externalControllerCors.copy(allowOriginsEnd = it)
+                                config.externalControllerCors.copy(
+                                    allowOrigins = replace,
+                                    allowOriginsStart = start,
+                                    allowOriginsEnd = end,
+                                )
                         )
                     )
                 },
@@ -881,14 +889,17 @@ fun TunEditor(
                 startValue = config.tun.dnsHijackStart,
                 endValue = config.tun.dnsHijackEnd,
                 placeholder = "any:53",
-                onReplaceChange = {
-                    onConfigChange(config.copy(tun = config.tun.copy(dnsHijack = it)))
-                },
-                onStartChange = {
-                    onConfigChange(config.copy(tun = config.tun.copy(dnsHijackStart = it)))
-                },
-                onEndChange = {
-                    onConfigChange(config.copy(tun = config.tun.copy(dnsHijackEnd = it)))
+                onValuesChange = { replace, start, end ->
+                    onConfigChange(
+                        config.copy(
+                            tun =
+                                config.tun.copy(
+                                    dnsHijack = replace,
+                                    dnsHijackStart = start,
+                                    dnsHijackEnd = end,
+                                )
+                        )
+                    )
                 },
                 onEditListGroup = onEditStringList,
                 unsetLabel = unsetLabel,
@@ -899,14 +910,17 @@ fun TunEditor(
                 startValue = config.tun.routeAddressStart,
                 endValue = config.tun.routeAddressEnd,
                 placeholder = "0.0.0.0/1",
-                onReplaceChange = {
-                    onConfigChange(config.copy(tun = config.tun.copy(routeAddress = it)))
-                },
-                onStartChange = {
-                    onConfigChange(config.copy(tun = config.tun.copy(routeAddressStart = it)))
-                },
-                onEndChange = {
-                    onConfigChange(config.copy(tun = config.tun.copy(routeAddressEnd = it)))
+                onValuesChange = { replace, start, end ->
+                    onConfigChange(
+                        config.copy(
+                            tun =
+                                config.tun.copy(
+                                    routeAddress = replace,
+                                    routeAddressStart = start,
+                                    routeAddressEnd = end,
+                                )
+                        )
+                    )
                 },
                 onEditListGroup = onEditStringList,
                 unsetLabel = unsetLabel,
@@ -917,16 +931,17 @@ fun TunEditor(
                 startValue = config.tun.routeExcludeAddressStart,
                 endValue = config.tun.routeExcludeAddressEnd,
                 placeholder = "192.168.0.0/16",
-                onReplaceChange = {
-                    onConfigChange(config.copy(tun = config.tun.copy(routeExcludeAddress = it)))
-                },
-                onStartChange = {
+                onValuesChange = { replace, start, end ->
                     onConfigChange(
-                        config.copy(tun = config.tun.copy(routeExcludeAddressStart = it))
+                        config.copy(
+                            tun =
+                                config.tun.copy(
+                                    routeExcludeAddress = replace,
+                                    routeExcludeAddressStart = start,
+                                    routeExcludeAddressEnd = end,
+                                )
+                        )
                     )
-                },
-                onEndChange = {
-                    onConfigChange(config.copy(tun = config.tun.copy(routeExcludeAddressEnd = it)))
                 },
                 onEditListGroup = onEditStringList,
                 unsetLabel = unsetLabel,
@@ -937,14 +952,17 @@ fun TunEditor(
                 startValue = config.tun.includePackageStart,
                 endValue = config.tun.includePackageEnd,
                 placeholder = "com.android.chrome",
-                onReplaceChange = {
-                    onConfigChange(config.copy(tun = config.tun.copy(includePackage = it)))
-                },
-                onStartChange = {
-                    onConfigChange(config.copy(tun = config.tun.copy(includePackageStart = it)))
-                },
-                onEndChange = {
-                    onConfigChange(config.copy(tun = config.tun.copy(includePackageEnd = it)))
+                onValuesChange = { replace, start, end ->
+                    onConfigChange(
+                        config.copy(
+                            tun =
+                                config.tun.copy(
+                                    includePackage = replace,
+                                    includePackageStart = start,
+                                    includePackageEnd = end,
+                                )
+                        )
+                    )
                 },
                 onEditListGroup = onEditStringList,
                 unsetLabel = unsetLabel,
@@ -955,14 +973,17 @@ fun TunEditor(
                 startValue = config.tun.excludePackageStart,
                 endValue = config.tun.excludePackageEnd,
                 placeholder = "com.android.captiveportallogin",
-                onReplaceChange = {
-                    onConfigChange(config.copy(tun = config.tun.copy(excludePackage = it)))
-                },
-                onStartChange = {
-                    onConfigChange(config.copy(tun = config.tun.copy(excludePackageStart = it)))
-                },
-                onEndChange = {
-                    onConfigChange(config.copy(tun = config.tun.copy(excludePackageEnd = it)))
+                onValuesChange = { replace, start, end ->
+                    onConfigChange(
+                        config.copy(
+                            tun =
+                                config.tun.copy(
+                                    excludePackage = replace,
+                                    excludePackageStart = start,
+                                    excludePackageEnd = end,
+                                )
+                        )
+                    )
                 },
                 onEditListGroup = onEditStringList,
                 unsetLabel = unsetLabel,
@@ -1154,14 +1175,17 @@ fun DnsEditor(
                 startValue = config.dns.nameServerStart,
                 endValue = config.dns.nameServerEnd,
                 placeholder = MLang.Override.Dns.ServersHint,
-                onReplaceChange = {
-                    onConfigChange(config.copy(dns = config.dns.copy(nameServer = it)))
-                },
-                onStartChange = {
-                    onConfigChange(config.copy(dns = config.dns.copy(nameServerStart = it)))
-                },
-                onEndChange = {
-                    onConfigChange(config.copy(dns = config.dns.copy(nameServerEnd = it)))
+                onValuesChange = { replace, start, end ->
+                    onConfigChange(
+                        config.copy(
+                            dns =
+                                config.dns.copy(
+                                    nameServer = replace,
+                                    nameServerStart = start,
+                                    nameServerEnd = end,
+                                )
+                        )
+                    )
                 },
                 onEditListGroup = onEditStringList,
                 unsetLabel = unsetLabel,
@@ -1172,14 +1196,17 @@ fun DnsEditor(
                 startValue = config.dns.fallbackStart,
                 endValue = config.dns.fallbackEnd,
                 placeholder = MLang.Override.Dns.FallbackHint,
-                onReplaceChange = {
-                    onConfigChange(config.copy(dns = config.dns.copy(fallback = it)))
-                },
-                onStartChange = {
-                    onConfigChange(config.copy(dns = config.dns.copy(fallbackStart = it)))
-                },
-                onEndChange = {
-                    onConfigChange(config.copy(dns = config.dns.copy(fallbackEnd = it)))
+                onValuesChange = { replace, start, end ->
+                    onConfigChange(
+                        config.copy(
+                            dns =
+                                config.dns.copy(
+                                    fallback = replace,
+                                    fallbackStart = start,
+                                    fallbackEnd = end,
+                                )
+                        )
+                    )
                 },
                 onEditListGroup = onEditStringList,
                 unsetLabel = unsetLabel,
@@ -1190,14 +1217,17 @@ fun DnsEditor(
                 startValue = config.dns.defaultServerStart,
                 endValue = config.dns.defaultServerEnd,
                 placeholder = MLang.Override.Dns.DefaultHint,
-                onReplaceChange = {
-                    onConfigChange(config.copy(dns = config.dns.copy(defaultServer = it)))
-                },
-                onStartChange = {
-                    onConfigChange(config.copy(dns = config.dns.copy(defaultServerStart = it)))
-                },
-                onEndChange = {
-                    onConfigChange(config.copy(dns = config.dns.copy(defaultServerEnd = it)))
+                onValuesChange = { replace, start, end ->
+                    onConfigChange(
+                        config.copy(
+                            dns =
+                                config.dns.copy(
+                                    defaultServer = replace,
+                                    defaultServerStart = start,
+                                    defaultServerEnd = end,
+                                )
+                        )
+                    )
                 },
                 onEditListGroup = onEditStringList,
                 unsetLabel = unsetLabel,
@@ -1208,17 +1238,16 @@ fun DnsEditor(
                 startValue = config.dns.proxyServerNameserverStart,
                 endValue = config.dns.proxyServerNameserverEnd,
                 placeholder = "https://doh.pub/dns-query",
-                onReplaceChange = {
-                    onConfigChange(config.copy(dns = config.dns.copy(proxyServerNameserver = it)))
-                },
-                onStartChange = {
+                onValuesChange = { replace, start, end ->
                     onConfigChange(
-                        config.copy(dns = config.dns.copy(proxyServerNameserverStart = it))
-                    )
-                },
-                onEndChange = {
-                    onConfigChange(
-                        config.copy(dns = config.dns.copy(proxyServerNameserverEnd = it))
+                        config.copy(
+                            dns =
+                                config.dns.copy(
+                                    proxyServerNameserver = replace,
+                                    proxyServerNameserverStart = start,
+                                    proxyServerNameserverEnd = end,
+                                )
+                        )
                     )
                 },
                 onEditListGroup = onEditStringList,
@@ -1230,14 +1259,17 @@ fun DnsEditor(
                 startValue = config.dns.directNameserverStart,
                 endValue = config.dns.directNameserverEnd,
                 placeholder = "system",
-                onReplaceChange = {
-                    onConfigChange(config.copy(dns = config.dns.copy(directNameserver = it)))
-                },
-                onStartChange = {
-                    onConfigChange(config.copy(dns = config.dns.copy(directNameserverStart = it)))
-                },
-                onEndChange = {
-                    onConfigChange(config.copy(dns = config.dns.copy(directNameserverEnd = it)))
+                onValuesChange = { replace, start, end ->
+                    onConfigChange(
+                        config.copy(
+                            dns =
+                                config.dns.copy(
+                                    directNameserver = replace,
+                                    directNameserverStart = start,
+                                    directNameserverEnd = end,
+                                )
+                        )
+                    )
                 },
                 onEditListGroup = onEditStringList,
                 unsetLabel = unsetLabel,
@@ -1245,6 +1277,7 @@ fun DnsEditor(
         }
 
         OverrideCardSection(MLang.Override.Form.NameserverPolicySection) {
+            val localConfigMode = unsetLabel == MLang.Component.Selector.UseDefault
             OverrideStringMapWithModifiersInput(
                 title = MLang.Override.Dns.NameserverPolicy,
                 replaceValue = config.dns.nameserverPolicy,
@@ -1252,12 +1285,26 @@ fun DnsEditor(
                 keyPlaceholder = MLang.Override.Dns.NameserverPolicyKey,
                 valuePlaceholder = MLang.Override.Dns.NameserverPolicyValue,
                 unsetLabel = unsetLabel,
-                localConfigMode = unsetLabel == MLang.Component.Selector.UseDefault,
+                localConfigMode = localConfigMode,
                 onReplaceChange = {
-                    onConfigChange(config.copy(dns = config.dns.copy(nameserverPolicy = it)))
+                    onConfigChange(
+                        config.copy(
+                            dns =
+                                config.dns.copy(
+                                    nameserverPolicy = it,
+                                    nameserverPolicyMerge =
+                                        if (localConfigMode) null
+                                        else config.dns.nameserverPolicyMerge,
+                                )
+                        )
+                    )
                 },
                 onMergeChange = {
-                    onConfigChange(config.copy(dns = config.dns.copy(nameserverPolicyMerge = it)))
+                    if (!localConfigMode) {
+                        onConfigChange(
+                            config.copy(dns = config.dns.copy(nameserverPolicyMerge = it))
+                        )
+                    }
                 },
                 onEditMap = { _, title, keyPlaceholder, valuePlaceholder, value, callback ->
                     onEditStringMap(title, keyPlaceholder, valuePlaceholder, value, callback)
@@ -1270,16 +1317,28 @@ fun DnsEditor(
                 keyPlaceholder = MLang.Override.Dns.ProxyServerNameserverPolicyKey,
                 valuePlaceholder = MLang.Override.Dns.ProxyServerNameserverPolicyValue,
                 unsetLabel = unsetLabel,
-                localConfigMode = unsetLabel == MLang.Component.Selector.UseDefault,
+                localConfigMode = localConfigMode,
                 onReplaceChange = {
                     onConfigChange(
-                        config.copy(dns = config.dns.copy(proxyServerNameserverPolicy = it))
+                        config.copy(
+                            dns =
+                                config.dns.copy(
+                                    proxyServerNameserverPolicy = it,
+                                    proxyServerNameserverPolicyMerge =
+                                        if (localConfigMode) null
+                                        else config.dns.proxyServerNameserverPolicyMerge,
+                                )
+                        )
                     )
                 },
                 onMergeChange = {
-                    onConfigChange(
-                        config.copy(dns = config.dns.copy(proxyServerNameserverPolicyMerge = it))
-                    )
+                    if (!localConfigMode) {
+                        onConfigChange(
+                            config.copy(
+                                dns = config.dns.copy(proxyServerNameserverPolicyMerge = it)
+                            )
+                        )
+                    }
                 },
                 onEditMap = { _, title, keyPlaceholder, valuePlaceholder, value, callback ->
                     onEditStringMap(title, keyPlaceholder, valuePlaceholder, value, callback)
@@ -1292,9 +1351,18 @@ fun DnsEditor(
                 keyPlaceholder = MLang.Override.Dns.HostsKey,
                 valuePlaceholder = MLang.Override.Dns.HostsValue,
                 unsetLabel = unsetLabel,
-                localConfigMode = unsetLabel == MLang.Component.Selector.UseDefault,
-                onReplaceChange = { onConfigChange(config.copy(hosts = it)) },
-                onMergeChange = { onConfigChange(config.copy(hostsMerge = it)) },
+                localConfigMode = localConfigMode,
+                onReplaceChange = {
+                    onConfigChange(
+                        config.copy(
+                            hosts = it,
+                            hostsMerge = if (localConfigMode) null else config.hostsMerge,
+                        )
+                    )
+                },
+                onMergeChange = {
+                    if (!localConfigMode) onConfigChange(config.copy(hostsMerge = it))
+                },
                 onEditMap = { _, title, keyPlaceholder, valuePlaceholder, value, callback ->
                     onEditStringMap(title, keyPlaceholder, valuePlaceholder, value, callback)
                 },
@@ -1308,14 +1376,17 @@ fun DnsEditor(
                 startValue = config.dns.fakeIpFilterStart,
                 endValue = config.dns.fakeIpFilterEnd,
                 placeholder = MLang.Override.Dns.FakeipFilterHint,
-                onReplaceChange = {
-                    onConfigChange(config.copy(dns = config.dns.copy(fakeIpFilter = it)))
-                },
-                onStartChange = {
-                    onConfigChange(config.copy(dns = config.dns.copy(fakeIpFilterStart = it)))
-                },
-                onEndChange = {
-                    onConfigChange(config.copy(dns = config.dns.copy(fakeIpFilterEnd = it)))
+                onValuesChange = { replace, start, end ->
+                    onConfigChange(
+                        config.copy(
+                            dns =
+                                config.dns.copy(
+                                    fakeIpFilter = replace,
+                                    fakeIpFilterStart = start,
+                                    fakeIpFilterEnd = end,
+                                )
+                        )
+                    )
                 },
                 onEditListGroup = onEditStringList,
                 unsetLabel = unsetLabel,
@@ -1364,33 +1435,17 @@ fun DnsEditor(
                 startValue = config.dns.fallbackFilter.domainStart,
                 endValue = config.dns.fallbackFilter.domainEnd,
                 placeholder = MLang.Override.Dns.FallbackDomainHint,
-                onReplaceChange = {
-                    onConfigChange(
-                        config.copy(
-                            dns =
-                                config.dns.copy(
-                                    fallbackFilter = config.dns.fallbackFilter.copy(domain = it)
-                                )
-                        )
-                    )
-                },
-                onStartChange = {
+                onValuesChange = { replace, start, end ->
                     onConfigChange(
                         config.copy(
                             dns =
                                 config.dns.copy(
                                     fallbackFilter =
-                                        config.dns.fallbackFilter.copy(domainStart = it)
-                                )
-                        )
-                    )
-                },
-                onEndChange = {
-                    onConfigChange(
-                        config.copy(
-                            dns =
-                                config.dns.copy(
-                                    fallbackFilter = config.dns.fallbackFilter.copy(domainEnd = it)
+                                        config.dns.fallbackFilter.copy(
+                                            domain = replace,
+                                            domainStart = start,
+                                            domainEnd = end,
+                                        )
                                 )
                         )
                     )
@@ -1404,33 +1459,17 @@ fun DnsEditor(
                 startValue = config.dns.fallbackFilter.ipcidrStart,
                 endValue = config.dns.fallbackFilter.ipcidrEnd,
                 placeholder = MLang.Override.Dns.FallbackIpcidrHint,
-                onReplaceChange = {
-                    onConfigChange(
-                        config.copy(
-                            dns =
-                                config.dns.copy(
-                                    fallbackFilter = config.dns.fallbackFilter.copy(ipcidr = it)
-                                )
-                        )
-                    )
-                },
-                onStartChange = {
+                onValuesChange = { replace, start, end ->
                     onConfigChange(
                         config.copy(
                             dns =
                                 config.dns.copy(
                                     fallbackFilter =
-                                        config.dns.fallbackFilter.copy(ipcidrStart = it)
-                                )
-                        )
-                    )
-                },
-                onEndChange = {
-                    onConfigChange(
-                        config.copy(
-                            dns =
-                                config.dns.copy(
-                                    fallbackFilter = config.dns.fallbackFilter.copy(ipcidrEnd = it)
+                                        config.dns.fallbackFilter.copy(
+                                            ipcidr = replace,
+                                            ipcidrStart = start,
+                                            ipcidrEnd = end,
+                                        )
                                 )
                         )
                     )
@@ -1444,33 +1483,17 @@ fun DnsEditor(
                 startValue = config.dns.fallbackFilter.geositeStart,
                 endValue = config.dns.fallbackFilter.geositeEnd,
                 placeholder = MLang.Override.Dns.FallbackGeositeHint,
-                onReplaceChange = {
-                    onConfigChange(
-                        config.copy(
-                            dns =
-                                config.dns.copy(
-                                    fallbackFilter = config.dns.fallbackFilter.copy(geosite = it)
-                                )
-                        )
-                    )
-                },
-                onStartChange = {
+                onValuesChange = { replace, start, end ->
                     onConfigChange(
                         config.copy(
                             dns =
                                 config.dns.copy(
                                     fallbackFilter =
-                                        config.dns.fallbackFilter.copy(geositeStart = it)
-                                )
-                        )
-                    )
-                },
-                onEndChange = {
-                    onConfigChange(
-                        config.copy(
-                            dns =
-                                config.dns.copy(
-                                    fallbackFilter = config.dns.fallbackFilter.copy(geositeEnd = it)
+                                        config.dns.fallbackFilter.copy(
+                                            geosite = replace,
+                                            geositeStart = start,
+                                            geositeEnd = end,
+                                        )
                                 )
                         )
                     )
@@ -1530,40 +1553,19 @@ fun SnifferEditor(
                 startValue = config.sniffer.sniff.http.portsStart,
                 endValue = config.sniffer.sniff.http.portsEnd,
                 placeholder = "80,8080-8880",
-                onReplaceChange = {
+                onValuesChange = { replace, start, end ->
                     onConfigChange(
                         config.copy(
                             sniffer =
                                 config.sniffer.copy(
                                     sniff =
                                         config.sniffer.sniff.copy(
-                                            http = config.sniffer.sniff.http.copy(ports = it)
-                                        )
-                                )
-                        )
-                    )
-                },
-                onStartChange = {
-                    onConfigChange(
-                        config.copy(
-                            sniffer =
-                                config.sniffer.copy(
-                                    sniff =
-                                        config.sniffer.sniff.copy(
-                                            http = config.sniffer.sniff.http.copy(portsStart = it)
-                                        )
-                                )
-                        )
-                    )
-                },
-                onEndChange = {
-                    onConfigChange(
-                        config.copy(
-                            sniffer =
-                                config.sniffer.copy(
-                                    sniff =
-                                        config.sniffer.sniff.copy(
-                                            http = config.sniffer.sniff.http.copy(portsEnd = it)
+                                            http =
+                                                config.sniffer.sniff.http.copy(
+                                                    ports = replace,
+                                                    portsStart = start,
+                                                    portsEnd = end,
+                                                )
                                         )
                                 )
                         )
@@ -1600,40 +1602,19 @@ fun SnifferEditor(
                 startValue = config.sniffer.sniff.tls.portsStart,
                 endValue = config.sniffer.sniff.tls.portsEnd,
                 placeholder = "443,8443",
-                onReplaceChange = {
+                onValuesChange = { replace, start, end ->
                     onConfigChange(
                         config.copy(
                             sniffer =
                                 config.sniffer.copy(
                                     sniff =
                                         config.sniffer.sniff.copy(
-                                            tls = config.sniffer.sniff.tls.copy(ports = it)
-                                        )
-                                )
-                        )
-                    )
-                },
-                onStartChange = {
-                    onConfigChange(
-                        config.copy(
-                            sniffer =
-                                config.sniffer.copy(
-                                    sniff =
-                                        config.sniffer.sniff.copy(
-                                            tls = config.sniffer.sniff.tls.copy(portsStart = it)
-                                        )
-                                )
-                        )
-                    )
-                },
-                onEndChange = {
-                    onConfigChange(
-                        config.copy(
-                            sniffer =
-                                config.sniffer.copy(
-                                    sniff =
-                                        config.sniffer.sniff.copy(
-                                            tls = config.sniffer.sniff.tls.copy(portsEnd = it)
+                                            tls =
+                                                config.sniffer.sniff.tls.copy(
+                                                    ports = replace,
+                                                    portsStart = start,
+                                                    portsEnd = end,
+                                                )
                                         )
                                 )
                         )
@@ -1670,40 +1651,19 @@ fun SnifferEditor(
                 startValue = config.sniffer.sniff.quic.portsStart,
                 endValue = config.sniffer.sniff.quic.portsEnd,
                 placeholder = "443,8443",
-                onReplaceChange = {
+                onValuesChange = { replace, start, end ->
                     onConfigChange(
                         config.copy(
                             sniffer =
                                 config.sniffer.copy(
                                     sniff =
                                         config.sniffer.sniff.copy(
-                                            quic = config.sniffer.sniff.quic.copy(ports = it)
-                                        )
-                                )
-                        )
-                    )
-                },
-                onStartChange = {
-                    onConfigChange(
-                        config.copy(
-                            sniffer =
-                                config.sniffer.copy(
-                                    sniff =
-                                        config.sniffer.sniff.copy(
-                                            quic = config.sniffer.sniff.quic.copy(portsStart = it)
-                                        )
-                                )
-                        )
-                    )
-                },
-                onEndChange = {
-                    onConfigChange(
-                        config.copy(
-                            sniffer =
-                                config.sniffer.copy(
-                                    sniff =
-                                        config.sniffer.sniff.copy(
-                                            quic = config.sniffer.sniff.quic.copy(portsEnd = it)
+                                            quic =
+                                                config.sniffer.sniff.quic.copy(
+                                                    ports = replace,
+                                                    portsStart = start,
+                                                    portsEnd = end,
+                                                )
                                         )
                                 )
                         )
@@ -1740,16 +1700,17 @@ fun SnifferEditor(
                 startValue = config.sniffer.forceDomainStart,
                 endValue = config.sniffer.forceDomainEnd,
                 placeholder = "+.v2ex.com",
-                onReplaceChange = {
-                    onConfigChange(config.copy(sniffer = config.sniffer.copy(forceDomain = it)))
-                },
-                onStartChange = {
+                onValuesChange = { replace, start, end ->
                     onConfigChange(
-                        config.copy(sniffer = config.sniffer.copy(forceDomainStart = it))
+                        config.copy(
+                            sniffer =
+                                config.sniffer.copy(
+                                    forceDomain = replace,
+                                    forceDomainStart = start,
+                                    forceDomainEnd = end,
+                                )
+                        )
                     )
-                },
-                onEndChange = {
-                    onConfigChange(config.copy(sniffer = config.sniffer.copy(forceDomainEnd = it)))
                 },
                 onEditListGroup = onEditStringList,
                 unsetLabel = unsetLabel,
@@ -1760,14 +1721,17 @@ fun SnifferEditor(
                 startValue = config.sniffer.skipDomainStart,
                 endValue = config.sniffer.skipDomainEnd,
                 placeholder = "Mijia Cloud",
-                onReplaceChange = {
-                    onConfigChange(config.copy(sniffer = config.sniffer.copy(skipDomain = it)))
-                },
-                onStartChange = {
-                    onConfigChange(config.copy(sniffer = config.sniffer.copy(skipDomainStart = it)))
-                },
-                onEndChange = {
-                    onConfigChange(config.copy(sniffer = config.sniffer.copy(skipDomainEnd = it)))
+                onValuesChange = { replace, start, end ->
+                    onConfigChange(
+                        config.copy(
+                            sniffer =
+                                config.sniffer.copy(
+                                    skipDomain = replace,
+                                    skipDomainStart = start,
+                                    skipDomainEnd = end,
+                                )
+                        )
+                    )
                 },
                 onEditListGroup = onEditStringList,
                 unsetLabel = unsetLabel,
@@ -1778,17 +1742,16 @@ fun SnifferEditor(
                 startValue = config.sniffer.skipSrcAddressStart,
                 endValue = config.sniffer.skipSrcAddressEnd,
                 placeholder = "192.168.0.3/32",
-                onReplaceChange = {
-                    onConfigChange(config.copy(sniffer = config.sniffer.copy(skipSrcAddress = it)))
-                },
-                onStartChange = {
+                onValuesChange = { replace, start, end ->
                     onConfigChange(
-                        config.copy(sniffer = config.sniffer.copy(skipSrcAddressStart = it))
-                    )
-                },
-                onEndChange = {
-                    onConfigChange(
-                        config.copy(sniffer = config.sniffer.copy(skipSrcAddressEnd = it))
+                        config.copy(
+                            sniffer =
+                                config.sniffer.copy(
+                                    skipSrcAddress = replace,
+                                    skipSrcAddressStart = start,
+                                    skipSrcAddressEnd = end,
+                                )
+                        )
                     )
                 },
                 onEditListGroup = onEditStringList,
@@ -1800,17 +1763,16 @@ fun SnifferEditor(
                 startValue = config.sniffer.skipDstAddressStart,
                 endValue = config.sniffer.skipDstAddressEnd,
                 placeholder = "192.168.0.3/32",
-                onReplaceChange = {
-                    onConfigChange(config.copy(sniffer = config.sniffer.copy(skipDstAddress = it)))
-                },
-                onStartChange = {
+                onValuesChange = { replace, start, end ->
                     onConfigChange(
-                        config.copy(sniffer = config.sniffer.copy(skipDstAddressStart = it))
-                    )
-                },
-                onEndChange = {
-                    onConfigChange(
-                        config.copy(sniffer = config.sniffer.copy(skipDstAddressEnd = it))
+                        config.copy(
+                            sniffer =
+                                config.sniffer.copy(
+                                    skipDstAddress = replace,
+                                    skipDstAddressStart = start,
+                                    skipDstAddressEnd = end,
+                                )
+                        )
                     )
                 },
                 onEditListGroup = onEditStringList,
