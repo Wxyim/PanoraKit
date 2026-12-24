@@ -232,7 +232,7 @@ class ServiceStore {
         }
 
     var rootTunIfName: String
-        get() = readString("rootTunIfName", "root_tun_if_name", "monad")
+        get() = readString("rootTunIfName", "root_tun_if_name", "")
         set(value) {
             networkSettings.encode("rootTunIfName", value)
             store.provider.setString("root_tun_if_name", value)

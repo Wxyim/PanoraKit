@@ -40,7 +40,10 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 
-class OverrideConfigRepository(private val context: Context) : OverrideConfigProvider {
+class OverrideConfigRepository(
+    private val context: Context,
+    private val appSettingsRepository: AppSettingsRepository,
+) : OverrideConfigProvider {
     companion object {
         const val INTERNAL_RUNTIME_PREFIX = "__runtime__"
         private const val DEFAULT_REMOTE_UPDATE_INTERVAL_SECONDS = 86_400L
@@ -582,13 +585,15 @@ class OverrideConfigRepository(private val context: Context) : OverrideConfigPro
         metadataFile.writeText(json.encodeToString(MetadataIndex.serializer(), index))
     }
 
-    private fun fetchUrlText(urlString: String): String {
+    fun fetchRemoteText(urlString: String, maxBytes: Int = MAX_REMOTE_CONTENT_BYTES): String {
         return RemoteContentFetcher.fetchText(
             urlString = urlString,
-            maxBytes = MAX_REMOTE_CONTENT_BYTES,
-            userAgent = "MonadBox",
+            maxBytes = maxBytes,
+            userAgent = appSettingsRepository.effectiveUserAgent,
         )
     }
+
+    private fun fetchUrlText(urlString: String): String = fetchRemoteText(urlString)
 
     private fun backupConfigFile(configFile: File) {
         if (!configFile.exists()) return

@@ -239,7 +239,12 @@ fun MetaFeatureScreenBody(
                 }
             }
         }
-        GeoXDownloadSheet(show = showGeoXDownloadSheet, context = context, scope = scope)
+        GeoXDownloadSheet(
+            show = showGeoXDownloadSheet,
+            context = context,
+            scope = scope,
+            userAgentProvider = viewModel::currentUserAgent,
+        )
     }
 }
 
@@ -399,6 +404,7 @@ private fun GeoXDownloadSheet(
     show: MutableState<Boolean>,
     context: android.content.Context,
     scope: kotlinx.coroutines.CoroutineScope,
+    userAgentProvider: () -> String,
 ) {
     val selectedItems = remember { mutableStateMapOf<GeoFileType, Boolean>() }
 
@@ -417,7 +423,12 @@ private fun GeoXDownloadSheet(
                         return@AppBottomSheetConfirmAction
                     }
                     show.value = false
-                    downloadGeoXFiles(context, scope, itemsToDownload)
+                    downloadGeoXFiles(
+                        context = context,
+                        scope = scope,
+                        items = itemsToDownload,
+                        userAgent = userAgentProvider(),
+                    )
                 },
             )
         },
@@ -448,6 +459,7 @@ private fun downloadGeoXFiles(
     context: android.content.Context,
     scope: kotlinx.coroutines.CoroutineScope,
     items: List<GeoXItem>,
+    userAgent: String,
 ) {
     scope.launch {
         var successCount = 0
@@ -461,12 +473,7 @@ private fun downloadGeoXFiles(
                 val request =
                     Request.Builder()
                         .url(item.url)
-                        // You could add a generic User-Agent array here if required, though OkHttp
-                        // sets a default.
-                        .header(
-                            "User-Agent",
-                            com.github.nomadboxlab.monadbox.core.NetworkConstants.DEFAULT_USER_AGENT,
-                        )
+                        .header("User-Agent", userAgent)
                         .build()
 
                 try {

@@ -24,7 +24,7 @@ package com.github.nomadboxlab.monadbox.service.root
 import com.github.nomadboxlab.monadbox.core.model.TunNetworkDefaults
 
 internal object RootTunConstants {
-    const val IF_NAME = "monad"
+    const val IF_NAME = "vnet0"
     const val MTU = 1500
 
     const val INET4 = TunNetworkDefaults.IPV4_CIDR

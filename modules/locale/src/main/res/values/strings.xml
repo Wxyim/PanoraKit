@@ -344,7 +344,7 @@
     <string name="network_settings_proxy_options_manage_access_control_summary">Configure access control rules for apps and domains</string>
     <string name="network_settings_proxy_options_requires_full_app_access">Root mode requires full app-list access for this mode. Grant the permission first, or switch to Allow Selected.</string>
     <string name="network_settings_root_tun_if_name_title">Interface Name</string>
-    <string name="network_settings_root_tun_if_name_summary">Virtual interface name created by RootTun</string>
+    <string name="network_settings_root_tun_if_name_summary">Defaults to vnet0; a manually entered name takes priority</string>
     <string name="network_settings_root_tun_mtu_title">MTU</string>
     <string name="network_settings_root_tun_mtu_summary">Maximum transmission unit used by RootTun</string>
     <string name="network_settings_root_tun_mtu_invalid">Enter a positive integer MTU</string>

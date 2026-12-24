@@ -164,7 +164,7 @@ val appDataRuntimeModule = module {
     single { ProvidersRepository(androidContext(), get()) }
     single<ProvidersProvider> { get<ProvidersRepository>() }
 
-    single { OverrideConfigRepository(androidContext()) }
+    single { OverrideConfigRepository(androidContext(), get()) }
     single<OverrideConfigProvider> { get<OverrideConfigRepository>() }
 
     single { ProfileBindingRepository(androidContext()) }

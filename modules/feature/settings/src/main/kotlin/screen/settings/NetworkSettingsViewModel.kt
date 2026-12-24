@@ -69,13 +69,13 @@ enum class ServiceState {
     Stopped,
 }
 
-private object RootTunDraftFormatter {
-    const val DefaultRootTunIfName = "monad"
+internal object RootTunDraftFormatter {
+    const val DefaultRootTunIfName = "vnet0"
     const val DefaultFakeIpRange = "198.18.0.1/16"
     const val DefaultFakeIpRange6 = "fc00::/18"
 
     fun normalizeInterfaceName(value: String): String {
-        return value.trim().ifBlank { DefaultRootTunIfName }
+        return value.trim()
     }
 
     fun normalizeMtu(value: String): Int? {

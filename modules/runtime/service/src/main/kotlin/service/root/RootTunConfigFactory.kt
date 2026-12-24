@@ -86,10 +86,16 @@ class RootTunConfigFactory(
         startupLogStore.append(
             "ROOT_TUN factory: activeProfile=${imported.uuid} name=${imported.name}"
         )
+        val settingTunDevice = firstNonBlank(store.rootTunIfName)
+        val interfaceName = settingTunDevice ?: RootTunConstants.IF_NAME
+        startupLogStore.append(
+            "ROOT_TUN factory: interface=$interfaceName " +
+                "setting=${settingTunDevice ?: "<default>"}"
+        )
 
         val staticPlanResolveAt = System.currentTimeMillis()
         startupLogStore.append("ROOT_TUN factory: resolve static transport plan")
-        val staticPlan = resolveStaticPlan()
+        val staticPlan = resolveStaticPlan(interfaceName)
         val staticPlanResolveCost = System.currentTimeMillis() - staticPlanResolveAt
         startupLogStore.append(
             "ROOT_TUN factory: static transport plan done ${staticPlanResolveCost}ms"
@@ -164,8 +170,8 @@ class RootTunConfigFactory(
         )
     }
 
-    private fun resolveStaticPlan(): StaticRootTunPlan {
-        val fingerprint = buildStaticPlanFingerprint()
+    private fun resolveStaticPlan(interfaceName: String): StaticRootTunPlan {
+        val fingerprint = buildStaticPlanFingerprint(interfaceName)
         val cached = cachedStaticPlan
         if (cached != null && cached.fingerprint == fingerprint) {
             return cached
@@ -176,7 +182,7 @@ class RootTunConfigFactory(
         val plan =
             StaticRootTunPlan(
                 fingerprint = fingerprint,
-                ifName = firstNonBlank(store.rootTunIfName) ?: RootTunConstants.IF_NAME,
+                ifName = interfaceName,
                 mtu = store.rootTunMtu.coerceAtLeast(1),
                 dnsHijack = resolveDnsHijack(),
                 autoRoute = store.rootTunAutoRoute,
@@ -213,11 +219,13 @@ class RootTunConfigFactory(
         return plan
     }
 
-    private fun buildStaticPlanFingerprint(): String {
+    private fun buildStaticPlanFingerprint(interfaceName: String): String {
         return buildString {
                 append(store.accessControlMode.name)
                 append('|')
                 append(store.accessControlPackages.sorted().joinToString(","))
+                append('|')
+                append(interfaceName)
                 append('|')
                 append(store.allowIpv6)
                 append('|')
@@ -226,8 +234,6 @@ class RootTunConfigFactory(
                 append(store.dnsHijacking)
                 append('|')
                 append(store.tunStackMode)
-                append('|')
-                append(store.rootTunIfName.trim())
                 append('|')
                 append(store.rootTunMtu)
                 append('|')

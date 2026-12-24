@@ -23,5 +23,8 @@ package com.github.nomadboxlab.monadbox.core
 
 /** Shared network-level constants for HTTP clients across the app. */
 object NetworkConstants {
-    const val DEFAULT_USER_AGENT = "MonadBox"
+    const val DEFAULT_USER_AGENT = "Mozilla/5.0"
+
+    fun resolveUserAgent(customUserAgent: String?): String =
+        customUserAgent?.trim()?.takeIf(String::isNotEmpty) ?: DEFAULT_USER_AGENT
 }

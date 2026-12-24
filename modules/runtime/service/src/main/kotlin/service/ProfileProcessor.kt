@@ -52,7 +52,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 object ProfileProcessor {
-    private const val DEFAULT_USER_AGENT = NetworkConstants.DEFAULT_USER_AGENT
     private const val MAX_SUBSCRIPTION_BYTES = 50L * 1024 * 1024 // 50 MiB
     private const val INTERNAL_RUNTIME_OVERRIDE_PREFIX = "__runtime__-profile-"
 
@@ -69,7 +68,7 @@ object ProfileProcessor {
     private fun resolveUserAgent(): String {
         val settings = MMKV.mmkvWithID(StoreIds.SETTINGS, MMKV.MULTI_PROCESS_MODE)
         val custom = settings.decodeString("customUserAgent")?.trim().orEmpty()
-        return custom.ifBlank { DEFAULT_USER_AGENT }
+        return NetworkConstants.resolveUserAgent(custom)
     }
 
     private data class SubscriptionInfo(

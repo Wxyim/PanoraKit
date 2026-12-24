@@ -836,7 +836,12 @@ private fun RootTunAdvancedOptions(
                     title = MLang.NetworkSettings.RootTun.IfNameTitle,
                     summary =
                         rootTunIfNameDraft.ifBlank { MLang.NetworkSettings.RootTun.IfNameSummary },
-                    onClick = { editDialog = RootTunEditDialogState.IfName },
+                    onClick = {
+                        if (rootTunIfNameDraft.isBlank()) {
+                            onRootTunIfNameDraftChange(RootTunDraftFormatter.DefaultRootTunIfName)
+                        }
+                        editDialog = RootTunEditDialogState.IfName
+                    },
                 )
                 ConfigSettingRow(
                     title = MLang.NetworkSettings.RootTun.MtuTitle,

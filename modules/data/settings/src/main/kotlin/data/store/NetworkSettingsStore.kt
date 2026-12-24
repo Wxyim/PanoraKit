@@ -46,7 +46,7 @@ class NetworkSettingsStorage(externalMmkv: MMKV) : MMKVPreference(externalMmkv =
     val systemProxy by boolFlow(false)
 
     val tunStack by enumFlow(TunStack.Mips)
-    val rootTunIfName by strFlow("monad")
+    val rootTunIfName by strFlow("")
     val rootTunMtu by intFlow(1500)
     val rootTunAutoRoute by boolFlow(true)
     val rootTunStrictRoute by boolFlow(true)

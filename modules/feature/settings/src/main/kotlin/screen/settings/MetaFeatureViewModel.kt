@@ -22,6 +22,7 @@ package com.github.nomadboxlab.monadbox.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.github.nomadboxlab.monadbox.data.repository.AppSettingsRepository
 import com.github.nomadboxlab.monadbox.data.repository.OverrideConfigRepository
 import com.github.nomadboxlab.monadbox.data.repository.ProvidersRepository
 import com.github.nomadboxlab.monadbox.presentation.meta.EffectiveRuleSummaryRepository
@@ -55,10 +56,13 @@ class MetaFeatureViewModel(
     private val overrideConfigRepository: OverrideConfigRepository,
     private val proxyFacade: ProxyFacade,
     private val effectiveRuleSummaryRepository: EffectiveRuleSummaryRepository,
+    private val appSettingsRepository: AppSettingsRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MetaFeatureUiState())
     val uiState: StateFlow<MetaFeatureUiState> = _uiState.asStateFlow()
+
+    fun currentUserAgent(): String = appSettingsRepository.effectiveUserAgent
 
     fun refresh() {
         viewModelScope.launch {

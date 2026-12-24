@@ -21,8 +21,8 @@
 
 package com.github.nomadboxlab.monadbox.service.common.util
 
-import android.content.Context
 import com.github.nomadboxlab.monadbox.core.Clash
+import com.github.nomadboxlab.monadbox.core.NetworkConstants
 import com.github.nomadboxlab.monadbox.core.StoreIds
 import com.tencent.mmkv.MMKV
 
@@ -30,11 +30,9 @@ object CoreRuntimeConfig {
     private const val SETTINGS_STORE_ID = StoreIds.SETTINGS
     private const val CUSTOM_USER_AGENT_KEY = "customUserAgent"
 
-    fun applyCustomUserAgentIfPresent(context: Context) {
+    fun applyUserAgent() {
         val settings = MMKV.mmkvWithID(SETTINGS_STORE_ID, MMKV.MULTI_PROCESS_MODE)
-        val userAgent = settings.decodeString(CUSTOM_USER_AGENT_KEY, "").orEmpty()
-        if (userAgent.isNotBlank()) {
-            Clash.setCustomUserAgent(userAgent)
-        }
+        val userAgent = settings.decodeString(CUSTOM_USER_AGENT_KEY, "")
+        Clash.setCustomUserAgent(NetworkConstants.resolveUserAgent(userAgent))
     }
 }

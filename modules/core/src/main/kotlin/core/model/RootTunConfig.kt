@@ -26,7 +26,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class RootTunConfig(
-    val ifName: String = "monad",
+    val ifName: String = "vnet0",
     val mtu: Int = 1500,
     val stack: String = "mips",
     val inet4Address: List<String> = listOf(TunNetworkDefaults.IPV4_CIDR),

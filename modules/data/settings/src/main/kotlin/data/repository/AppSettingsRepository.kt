@@ -22,6 +22,7 @@
 package com.github.nomadboxlab.monadbox.data.repository
 
 import com.github.nomadboxlab.monadbox.core.Clash
+import com.github.nomadboxlab.monadbox.core.NetworkConstants
 import com.github.nomadboxlab.monadbox.data.model.AppLanguage
 import com.github.nomadboxlab.monadbox.data.model.CleanupPolicy
 import com.github.nomadboxlab.monadbox.data.model.ThemeMode
@@ -54,6 +55,8 @@ class AppSettingsRepository(private val storage: AppSettingsStorage) {
     val cleanupLastRunAt: Preference<Long> = storage.cleanupLastRunAt
 
     val customUserAgent: Preference<String> = storage.customUserAgent
+    val effectiveUserAgent: String
+        get() = NetworkConstants.resolveUserAgent(customUserAgent.value)
 
     val externalIpLookupUrl: Preference<String> = storage.externalIpLookupUrl
 
@@ -69,6 +72,6 @@ class AppSettingsRepository(private val storage: AppSettingsStorage) {
 
     fun applyCustomUserAgent(userAgent: String) {
         customUserAgent.set(userAgent)
-        Clash.setCustomUserAgent(userAgent)
+        Clash.setCustomUserAgent(NetworkConstants.resolveUserAgent(userAgent))
     }
 }

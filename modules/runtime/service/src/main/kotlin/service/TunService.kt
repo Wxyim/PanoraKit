@@ -138,7 +138,7 @@ class TunService : VpnService(), CoroutineScope {
                 // and every failure path (reportFailure / onFailure / onStopped) immediately marks
                 // stopped, so the marker never shows a stale Running past the startup attempt.
                 StatusProvider.markRuntimeStarted(ProxyMode.Tun)
-                CoreRuntimeConfig.applyCustomUserAgentIfPresent(this)
+                CoreRuntimeConfig.applyUserAgent()
 
                 runtime =
                     SessionRuntime(

@@ -271,11 +271,8 @@ class ImportOverrideConfigUseCase(
     private suspend fun fetchUrlText(urlString: String): String =
         withContext(Dispatchers.IO) {
             try {
-                RemoteContentFetcher.fetchText(
-                    urlString = urlString,
-                    maxBytes = MAX_REMOTE_CONTENT_BYTES,
-                    userAgent = "MonadBox",
-                )
+                requireConfigRepository()
+                    .fetchRemoteText(urlString = urlString, maxBytes = MAX_REMOTE_CONTENT_BYTES)
             } catch (e: RemoteFetchException) {
                 throw IllegalArgumentException(
                     when (e.reason) {

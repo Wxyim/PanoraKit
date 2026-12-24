@@ -126,7 +126,7 @@ class ClashService : BaseService() {
 
                 StatusProvider.clearLegacyStateFiles()
                 StatusProvider.markRuntimeStarted(ProxyMode.Http)
-                CoreRuntimeConfig.applyCustomUserAgentIfPresent(this)
+                CoreRuntimeConfig.applyUserAgent()
 
                 runtime =
                     SessionRuntime(

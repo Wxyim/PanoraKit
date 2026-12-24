@@ -42,5 +42,5 @@ val settingsDiModule = module {
     viewModel { AppSettingsViewModel(get(), get()) }
     viewModel { NetworkSettingsViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { AccessControlViewModel(get(), get(), get(), get(), get()) }
-    viewModel { MetaFeatureViewModel(get(), get(), get(), get()) }
+    viewModel { MetaFeatureViewModel(get(), get(), get(), get(), get()) }
 }

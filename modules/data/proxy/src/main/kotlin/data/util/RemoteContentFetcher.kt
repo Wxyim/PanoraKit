@@ -20,6 +20,7 @@
 
 package com.github.nomadboxlab.monadbox.data.util
 
+import com.github.nomadboxlab.monadbox.core.NetworkConstants
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -43,7 +44,11 @@ class RemoteFetchException(
 object RemoteContentFetcher {
     private const val MAX_REDIRECTS = 5
 
-    fun fetchText(urlString: String, maxBytes: Int, userAgent: String = "MonadBox"): String {
+    fun fetchText(
+        urlString: String,
+        maxBytes: Int,
+        userAgent: String = NetworkConstants.DEFAULT_USER_AGENT,
+    ): String {
         var targetUrl = parseAndValidate(urlString = urlString)
         val maxMegabytes = (maxBytes / (1024 * 1024)).coerceAtLeast(1)
 
