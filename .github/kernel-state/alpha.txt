@@ -1,1 +1,1 @@
-https://github.com/MetaCubeX/mihomo.git|Prerelease-Alpha|6256b432152f755f39b1dbecc2f7d79c14f7fa2d
+https://github.com/MetaCubeX/mihomo.git|Prerelease-Alpha|500a0d72d068ecd7ded5a67f3c663dcefe4b35b9
